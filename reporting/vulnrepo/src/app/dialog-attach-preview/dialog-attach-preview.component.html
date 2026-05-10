@@ -1,0 +1,76 @@
+
+<div class="preview-shell">
+
+  <!-- Header -->
+  <div class="preview-header">
+    <div class="preview-header-left">
+      <div class="preview-avatar">
+        <mat-icon class="preview-avatar-icon">attach_file</mat-icon>
+      </div>
+      <div class="preview-header-text">
+        <span class="preview-title">{{defaultAttach.title}}</span>
+        <span class="preview-subtitle">{{defaultAttach.date | date:'medium'}} &nbsp;·&nbsp; {{defaultAttach.size | filesize}}</span>
+      </div>
+    </div>
+    <div class="preview-header-right">
+      <span class="page-badge">{{defaultIndex + 1}} / {{allAttachCount + 1}}</span>
+
+      <button mat-icon-button class="tool-btn" [disabled]="defaultIndex == 0" (click)="changePreview('minus')" title="Previous">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+      <button mat-icon-button class="tool-btn" [disabled]="defaultIndex == allAttachCount" (click)="changePreview('plus')" title="Next">
+        <mat-icon>arrow_forward</mat-icon>
+      </button>
+
+      <div class="header-divider"></div>
+
+      <button mat-icon-button class="tool-btn" (click)="downloadAttach(defaultAttach.data, defaultAttach.title)" title="Download">
+        <mat-icon>file_download</mat-icon>
+      </button>
+      <button mat-icon-button class="tool-btn delete-btn" (click)="removeAttach(defaultAttach)" title="Delete">
+        <mat-icon>delete_forever</mat-icon>
+      </button>
+      <button mat-icon-button class="tool-btn close-btn" (click)="closedialog()" title="Close">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- Preview stage -->
+  <div class="preview-stage">
+
+    @if (defaultAttach.type.includes('image') && getSafeMediaUrl(defaultAttach.data)) {
+      <div class="stage-img-wrap">
+        <img [src]="getSafeMediaUrl(defaultAttach.data)" [title]="defaultAttach.title" class="stage-img">
+      </div>
+    }
+
+    @if (defaultAttach.type.includes('video') && getSafeMediaUrl(defaultAttach.data)) {
+      <div class="stage-video-wrap">
+        <video class="stage-video" controls preload="metadata" [src]="getSafeMediaUrl(defaultAttach.data)" [type]="defaultAttach.type">
+          Your browser does not support the video tag.
+        </video>
+      </div>
+    }
+
+    @if (defaultAttach.type.includes('audio') && getSafeMediaUrl(defaultAttach.data)) {
+      <div class="stage-audio-wrap">
+        <mat-icon class="stage-file-icon">music_note</mat-icon>
+        <p class="stage-filename">{{defaultAttach.title}}</p>
+        <audio class="stage-audio" controls [src]="getSafeMediaUrl(defaultAttach.data)" [type]="defaultAttach.type">
+          Your browser does not support the audio tag.
+        </audio>
+      </div>
+    }
+
+    @if (!defaultAttach.type.includes('image') && !defaultAttach.type.includes('video') && !defaultAttach.type.includes('audio')) {
+      <div class="stage-file-wrap">
+        <mat-icon class="stage-file-icon">insert_drive_file</mat-icon>
+        <p class="stage-filename">{{defaultAttach.title}}</p>
+        <span class="stage-filetype">{{defaultAttach.type || 'Unknown type'}}</span>
+      </div>
+    }
+
+  </div>
+
+</div>

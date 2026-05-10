@@ -1,0 +1,111 @@
+<div class="api-shell">
+
+  <!-- Header -->
+  <div class="api-header">
+    <div class="api-header-left">
+      <div class="api-avatar-logo">
+        <mat-icon class="logo-icon">lock</mat-icon>
+      </div>
+      <div class="api-header-text">
+        <span class="api-title">Access API Vault</span>
+        <span class="api-subtitle">Connect an external API integration</span>
+      </div>
+    </div>
+    <button mat-icon-button mat-dialog-close class="tool-btn close-btn" title="Close">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <!-- Body -->
+  <div class="api-body">
+
+    <div class="field-group">
+      <label class="field-label">Select an API</label>
+      <mat-form-field class="api-select-field" color="accent" appearance="outline">
+        <mat-select [(value)]="selectedAPIDEF" [disabled]="apiconneted">
+          @for (Importsource of sour; track Importsource) {
+            <mat-option [value]="Importsource">
+              {{Importsource.viewValue}}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    @if (selectedAPIDEF.value == 'api.vulnrepo.com') {
+      <div class="info-row">
+        <mat-icon class="info-icon">link</mat-icon>
+        <a target="_blank" class="api-link" rel="noopener noreferrer" href="https://{{selectedAPIDEF.value}}/">
+          https://{{selectedAPIDEF.value}}
+        </a>
+      </div>
+    }
+
+    @if (selectedAPIDEF.value != 'api.vulnrepo.com') {
+      <div class="field-group">
+        <label class="field-label">API Name</label>
+        <div class="input-wrapper">
+          <input class="api-input" placeholder="My custom API" [(ngModel)]="apiname" name="apiname">
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">API URL</label>
+        <div class="input-wrapper">
+          <input class="api-input" placeholder="api.vulnrepo.com or IP address" [(ngModel)]="apiurl" name="apiurl">
+        </div>
+      </div>
+    }
+
+    <div class="field-group">
+      <label class="field-label">API Key</label>
+      <div class="input-wrapper input-with-icon">
+        <input class="api-input" placeholder="Paste your API key" #apikey [type]="hide ? 'password' : 'text'">
+        <button class="eye-btn" (click)="hide = !hide" type="button" [title]="hide ? 'Show' : 'Hide'">
+          <mat-icon>{{hide ? 'visibility_off' : 'visibility'}}</mat-icon>
+        </button>
+      </div>
+    </div>
+
+    <div [hidden]="addapihide" class="field-group">
+      <label class="field-label">API Vault Password</label>
+      <div class="input-wrapper input-with-icon">
+        <input class="api-input" placeholder="Set your vault password" #apikeypass [type]="hide ? 'password' : 'text'">
+        <button class="eye-btn" (click)="hide = !hide" type="button" [title]="hide ? 'Show' : 'Hide'">
+          <mat-icon>{{hide ? 'visibility_off' : 'visibility'}}</mat-icon>
+        </button>
+      </div>
+    </div>
+
+    @if (!apiconneted) {
+      <div class="status-row">
+        <span class="status-badge status-connecting">
+          <span class="status-dot"></span>{{status}}
+        </span>
+      </div>
+    }
+
+    @if (alert != '') {
+      <div class="alert-row">
+        <mat-icon class="alert-icon">warning</mat-icon>
+        <span class="alert-text">{{alert}}</span>
+      </div>
+    }
+
+  </div>
+
+  <!-- Actions -->
+  <div class="api-actions">
+    <button class="cancel-btn" (click)="cancel()">Cancel</button>
+    @if (addapihide) {
+      <button class="connect-btn" (click)="addapi(apikey.value, selectedAPIDEF)">
+        <mat-icon>bolt</mat-icon>Connect
+      </button>
+    }
+    @if (!addapihide) {
+      <button class="connect-btn" (click)="apiconnectManual(apikey.value, apikeypass.value, selectedAPIDEF)">
+        <mat-icon>bolt</mat-icon>Connect
+      </button>
+    }
+  </div>
+
+</div>

@@ -1,0 +1,319 @@
+// ─── Design tokens (same as myreports) ────────────────────────────────────────
+
+$bg:            #383838;
+$surface:       #424242;
+$surface-2:     #4e4e4e;
+$surface-3:     #565656;
+$border:        rgba(255, 255, 255, 0.10);
+$border-strong: rgba(255, 255, 255, 0.14);
+$text:          #f5f5f5;
+$text-muted:    #757575;
+$text-dim:      #9e9e9e;
+$icon:          #616161;
+$accent:        #69f0ae;
+
+$sev-critical: #ff4d6d;
+$sev-high:     #ff9a3c;
+$sev-medium:   #f5d020;
+$sev-low:      #69f0ae;
+$sev-info:     #60a5fa;
+
+// ── Page shell ────────────────────────────────────────────────────────────────
+.tl-page {
+  padding: 0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+// ── Header row ────────────────────────────────────────────────────────────────
+.tl-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-bottom: 20px;
+}
+
+.tl-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tl-title-icon {
+  font-size: 1.4rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  color: $accent;
+  flex-shrink: 0;
+}
+
+.tl-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: $text;
+  line-height: 1.2;
+}
+
+.tl-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba($accent, 0.12);
+  color: $accent;
+  border: 1px solid rgba($accent, 0.2);
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 1px 9px;
+  line-height: 1.6;
+}
+
+// ── Header divider ─────────────────────────────────────────────────────────────
+.tl-header-divider {
+  height: 1px;
+  background: $border;
+  margin-bottom: 20px;
+}
+
+// ── Actions bar ───────────────────────────────────────────────────────────────
+.tl-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tl-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px !important;
+  border-radius: 6px !important;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  background: rgba($accent, 0.1) !important;
+  color: $accent !important;
+  border: 1px solid rgba($accent, 0.22) !important;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+
+  mat-icon {
+    font-size: 15px;
+    width: 15px;
+    height: 15px;
+  }
+
+  &:hover {
+    background: rgba($accent, 0.17) !important;
+    border-color: rgba($accent, 0.38) !important;
+  }
+}
+
+.tl-source-select {
+  width: 220px;
+  font-size: 0.85rem;
+}
+
+// ── Hint text ─────────────────────────────────────────────────────────────────
+.tl-hint {
+  font-size: 0.82rem;
+  color: $text-muted;
+  margin: 0 0 20px;
+  line-height: 1.6;
+
+  code {
+    font-family: 'Roboto Mono', 'Courier New', monospace;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid $border;
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 0.78rem;
+    color: $text-dim;
+  }
+}
+
+// ── Table wrapper ─────────────────────────────────────────────────────────────
+.tl-table-wrapper {
+  border: 1px solid $border;
+  border-radius: 8px;
+  background: $surface;
+  overflow: hidden;
+}
+
+.tl-table {
+  width: 100%;
+  background: transparent !important;
+
+  .mat-mdc-header-row {
+    background: rgba(255, 255, 255, 0.025) !important;
+  }
+
+  .mat-mdc-header-cell {
+    font-size: 0.68rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.09em !important;
+    text-transform: uppercase !important;
+    color: $text-muted !important;
+    border-bottom: 1px solid $border !important;
+    padding: 12px 16px !important;
+  }
+
+  .mat-mdc-cell {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+    padding: 14px 16px !important;
+    vertical-align: middle;
+    color: rgba($text, 0.72);
+    font-size: 0.875rem;
+    white-space: normal;
+    word-wrap: break-word;
+    max-width: 420px;
+  }
+}
+
+// ── Row states ────────────────────────────────────────────────────────────────
+.tl-row {
+  cursor: pointer;
+  transition: background 0.12s ease;
+
+  &:hover {
+    background: rgba($accent, 0.025) !important;
+  }
+
+  &.tl-row--expanded {
+    background: rgba(255, 255, 255, 0.03) !important;
+
+    .mat-mdc-cell {
+      border-bottom: none !important;
+    }
+  }
+
+  &:last-child .mat-mdc-cell {
+    border-bottom: none !important;
+  }
+}
+
+.tl-detail-row {
+  height: 0;
+
+  .mat-mdc-cell {
+    border-bottom: none !important;
+    padding: 0 !important;
+  }
+}
+
+// ── Cell variants ─────────────────────────────────────────────────────────────
+.tl-cell-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  color: $text;
+}
+
+.tl-remote-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  color: $icon;
+  flex-shrink: 0;
+}
+
+.tl-cell-mono {
+  font-family: 'Roboto Mono', 'Courier New', monospace;
+  font-size: 0.82rem;
+  color: $text-dim;
+}
+
+// ── Severity badges ───────────────────────────────────────────────────────────
+.tl-severity-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 20px;
+  white-space: nowrap;
+  line-height: 1.4;
+  border: 1px solid;
+
+  &.severity-critical { color: $sev-critical; border-color: rgba($sev-critical, 0.32); background: rgba($sev-critical, 0.1); }
+  &.severity-high     { color: $sev-high;     border-color: rgba($sev-high, 0.32);     background: rgba($sev-high, 0.1); }
+  &.severity-medium   { color: $sev-medium;   border-color: rgba($sev-medium, 0.28);   background: rgba($sev-medium, 0.08); }
+  &.severity-low      { color: $sev-low;      border-color: rgba($sev-low, 0.28);      background: rgba($sev-low, 0.08); }
+
+  &.severity-info,
+  &.severity-informational { color: $sev-info; border-color: rgba($sev-info, 0.3); background: rgba($sev-info, 0.09); }
+}
+
+// ── Expanded detail panel ─────────────────────────────────────────────────────
+.tl-detail {
+  overflow: hidden;
+  display: flex;
+}
+
+.tl-detail-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px 20px 16px;
+  border-top: 1px solid $border;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.tl-detail-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tl-detail-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: $text-muted;
+}
+
+.tl-detail-text {
+  margin: 0;
+  font-size: 0.855rem;
+  color: rgba($text, 0.72);
+  line-height: 1.6;
+
+  &--mono {
+    font-family: 'Roboto Mono', 'Courier New', monospace;
+    font-size: 0.8rem;
+  }
+
+  &--refs {
+    white-space: pre-line;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    color: $text-muted;
+  }
+}
+
+// ── Paginator ─────────────────────────────────────────────────────────────────
+.tl-paginator {
+  border-bottom: 1px solid $border;
+  background: rgba(255, 255, 255, 0.025);
+  color: $text-muted;
+  font-size: 0.82rem;
+}
+
+// ── Status line ───────────────────────────────────────────────────────────────
+.tl-status {
+  margin-top: 12px;
+  font-size: 0.82rem;
+  color: $text-muted;
+  text-align: center;
+}

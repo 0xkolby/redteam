@@ -1,0 +1,94 @@
+# Environment & virtualenvs
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+hexstrike_env/
+venv/
+ENV/
+env/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+*.log
+logs/
+hexstrike.log
+
+# Large data files
+*.bin
+*.dat
+*.pcap
+*.pcapng
+
+# Temporary files
+tmp/
+temp/
+.cache/
+*.tmp
+
+# Secrets & keys
+*.pem
+*.key
+*.pub
+id_rsa*
+id_ed25519*
+*.secret
+.env
+.env.local
+
+# Docker
+docker-compose.yml
+Dockerfile
+
+# Large wordlists (keep references, not raw files)
+data/wordlists/*.txt
+data/payloads/*.bin
+
+# Confidential/exploit output
+output/
+results/
+findings/
+reports/generated/
+
+# HexStrike cache
+layers/mcp/hexstrike-ai/cache/
+layers/mcp/hexstrike-ai/.cache/
+
+# Burp files
+*.burp
+burp-state/
+
+# Recon output
+recon/output/
+*.xml
+*.json
+!config/*.json
+
+# MCP config with credentials
+config/hermes-mcp-servers.yaml

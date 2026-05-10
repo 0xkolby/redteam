@@ -1,0 +1,243 @@
+<div class="myreports-container">
+
+  <div class="page-header">
+    <div class="page-title">
+      <mat-icon class="title-icon">list_alt</mat-icon>
+      <div>
+        <h1>My Reports</h1>
+        <span class="page-subtitle">Manage your saved security reports</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button (click)="Redirectme('/new-report')" class="action-btn accent-btn" mat-button>
+        <mat-icon>add_circle_outline</mat-icon> New report
+      </button>
+      <button (click)="Redirectme('/import-report')" class="action-btn ghost-btn" mat-button>
+        <mat-icon>playlist_add</mat-icon> Import report
+      </button>
+    </div>
+  </div>
+
+  <div class="header-divider"></div>
+
+  <div class="reports-panel">
+
+    <div class="panel-sticky">
+      <div class="filter-bar">
+        @if (dataSource.data.length != 0) {
+          <mat-form-field appearance="outline" color="accent" class="filter-field">
+            <mat-icon matPrefix>search</mat-icon>
+            <input matInput (keyup)="applyFilter($event)" placeholder="Filter reports..." #input>
+          </mat-form-field>
+        }
+        @if (selection.selected.length > 0) {
+          <button mat-button color="warn" (click)="removeSelecteditems()" class="delete-selected-btn">
+            <mat-icon>delete_forever</mat-icon> Remove selected ({{selection.selected.length}})
+          </button>
+        }
+        <span class="filter-spacer"></span>
+        @if (dataSource.data.length != 0) {
+          <div class="sort-group">
+            <span class="sort-label">Sort:</span>
+            <button class="sort-btn" [class.active]="sortField === 'name'" (click)="setSort('name')">
+              Name
+              @if (sortField === 'name') {
+                <mat-icon>{{sortDir === 'asc' ? 'arrow_upward' : 'arrow_downward'}}</mat-icon>
+              }
+            </button>
+            <button class="sort-btn" [class.active]="sortField === 'created'" (click)="setSort('created')">
+              Created
+              @if (sortField === 'created') {
+                <mat-icon>{{sortDir === 'asc' ? 'arrow_upward' : 'arrow_downward'}}</mat-icon>
+              }
+            </button>
+            <button class="sort-btn" [class.active]="sortField === 'updated'" (click)="setSort('updated')">
+              Updated
+              @if (sortField === 'updated') {
+                <mat-icon>{{sortDir === 'asc' ? 'arrow_upward' : 'arrow_downward'}}</mat-icon>
+              }
+            </button>
+          </div>
+          <div class="view-toggle">
+            <button mat-icon-button class="view-btn" [class.active]="viewMode === 'list'"
+              (click)="setViewMode('list')" title="List view">
+              <mat-icon>view_list</mat-icon>
+            </button>
+            <button mat-icon-button class="view-btn" [class.active]="viewMode === 'card'"
+              (click)="setViewMode('card')" title="Card view">
+              <mat-icon>view_module</mat-icon>
+            </button>
+          </div>
+        }
+        @if (dataSource.data.length != 0) {
+          <mat-paginator class="compact-paginator" color="accent" [pageSizeOptions]="[12, 24, 48]"
+            showFirstLastButtons></mat-paginator>
+        }
+      </div>
+    </div>
+
+    @if (dataSource.data.length != 0) {
+
+      @if (displayItems.length > 0) {
+        <div [class]="viewMode === 'list' ? 'cards-grid list-view' : 'cards-grid'">
+          @for (element of displayItems; track element.report_id) {
+            <div class="report-card" [class.is-selected]="selection.isSelected(element)">
+
+              <div class="card-top">
+                <div class="card-select">
+                  <mat-checkbox (click)="$event.stopPropagation()"
+                    (change)="$event ? selection.toggle(element) : null"
+                    [checked]="selection.isSelected(element)">
+                  </mat-checkbox>
+                </div>
+                <div class="card-badges">
+                  @if (!element.api) {
+                    <span class="storage-badge local" title="Stored locally">
+                      <mat-icon>computer</mat-icon>
+                      <span class="badge-label">LOCAL</span>
+                    </span>
+                  }
+                  @if (element.api == 'remote') {
+                    <span class="storage-badge remote" title="Remote API: {{element.apiname}} - [{{element.apiurl}}]">
+                      <mat-icon>public</mat-icon>
+                      <span class="badge-label">REMOTE</span>
+                    </span>
+                  }
+                </div>
+                <div class="card-actions">
+                  <button mat-icon-button class="menu-btn" [matMenuTriggerFor]="cardMenu">
+                    <mat-icon>more_vert</mat-icon>
+                  </button>
+                  <mat-menu #cardMenu="matMenu">
+                    <a [routerLink]="[]" (click)="shareReport(element.report_id)" class="active-link" mat-menu-item>
+                      <mat-icon>cloud_download</mat-icon> Download report
+                    </a>
+                    @if (!element.api) {
+                      <a [routerLink]="[]" (click)="cloneReport(element)" class="active-link" mat-menu-item>
+                        <mat-icon>flip_to_front</mat-icon> Clone report
+                      </a>
+                    }
+                    @if (!element.api && keyfound) {
+                      <a [routerLink]="[]" [matMenuTriggerFor]="apiMenu" mat-menu-item>
+                        <mat-icon>public</mat-icon> Save on API
+                      </a>
+                    }
+                    @if (element.api) {
+                      <a [routerLink]="[]" (click)="fromAPIcloneReport(element)" class="active-link" mat-menu-item>
+                        <mat-icon>save_alt</mat-icon> Save locally
+                      </a>
+                    }
+                    <a [routerLink]="[]" (click)="removeReport(element)" class="active-link" mat-menu-item>
+                      <mat-icon>delete_forever</mat-icon> Remove report
+                    </a>
+                  </mat-menu>
+                  <mat-menu #apiMenu="matMenu">
+                    @for (apis of apilist; track apis) {
+                      <a [routerLink]="[]" (click)="toAPIcloneReport(element, apis.value, apis.apikey)"
+                        class="active-link" title="API: {{apis.value}}" mat-menu-item>
+                        <mat-icon>public</mat-icon> {{apis.viewValue}}
+                      </a>
+                    }
+                  </mat-menu>
+                </div>
+              </div>
+
+              <div class="card-title-col">
+                <a class="card-title-link active-link" routerLink="/report/{{element.report_id}}/">
+                  {{element.report_name}}
+                </a>
+
+                @if (element.report_stats && element.report_stats.total > 0) {
+                  <div class="card-sev-strip">
+                    @if (element.report_stats.critical > 0) {
+                      <span class="sev-pill sev-critical">
+                        <span class="sev-pill-count">{{element.report_stats.critical}}</span>
+                        <span class="sev-pill-label">C</span>
+                      </span>
+                    }
+                    @if (element.report_stats.high > 0) {
+                      <span class="sev-pill sev-high">
+                        <span class="sev-pill-count">{{element.report_stats.high}}</span>
+                        <span class="sev-pill-label">H</span>
+                      </span>
+                    }
+                    @if (element.report_stats.medium > 0) {
+                      <span class="sev-pill sev-medium">
+                        <span class="sev-pill-count">{{element.report_stats.medium}}</span>
+                        <span class="sev-pill-label">M</span>
+                      </span>
+                    }
+                    @if (element.report_stats.low > 0) {
+                      <span class="sev-pill sev-low">
+                        <span class="sev-pill-count">{{element.report_stats.low}}</span>
+                        <span class="sev-pill-label">L</span>
+                      </span>
+                    }
+                    @if (element.report_stats.info > 0) {
+                      <span class="sev-pill sev-info">
+                        <span class="sev-pill-count">{{element.report_stats.info}}</span>
+                        <span class="sev-pill-label">I</span>
+                      </span>
+                    }
+                    <span class="sev-total">{{element.report_stats.total}} finding{{element.report_stats.total !== 1 ? 's' : ''}}</span>
+                  </div>
+                }
+                @if (!element.report_stats || element.report_stats.total === 0) {
+                  <div class="card-no-stats">
+                    <mat-icon>lock_outline</mat-icon>
+                    <span>Save report to see findings summary</span>
+                  </div>
+                }
+              </div>
+
+              <div class="card-footer">
+                <div class="card-date">
+                  <mat-icon class="date-icon">date_range</mat-icon>
+                  <div class="date-stack">
+                    <span class="date-label">Created</span>
+                    <span class="date-value">{{element.report_createdate | date:'mediumDate'}}</span>
+                  </div>
+                </div>
+                @if (element.report_lastupdate) {
+                  <div class="card-date">
+                    <mat-icon class="date-icon">update</mat-icon>
+                    <div class="date-stack">
+                      <span class="date-label">Updated</span>
+                      <span class="date-value">{{element.report_lastupdate | date:'mediumDate'}}</span>
+                    </div>
+                  </div>
+                }
+              </div>
+
+            </div>
+          }
+        </div>
+      }
+
+      @if (displayItems.length === 0 && dataSource.filter) {
+        <div class="empty-state" style="padding: 60px 24px;">
+          <p class="empty-title">No reports match "{{dataSource.filter}}"</p>
+        </div>
+      }
+
+      @if (msg != '') {
+        <div class="progress-state">
+          <span class="loading-text">{{msg}}</span>
+          <mat-progress-bar color="accent" mode="indeterminate"></mat-progress-bar>
+        </div>
+      }
+    }
+
+    @if (dataSource.data.length == 0) {
+      <div class="empty-state">
+        <div class="empty-icon-wrap">
+          <mat-icon class="empty-icon">folder_open</mat-icon>
+        </div>
+        <p class="empty-title">No reports yet</p>
+        <p class="empty-subtitle">Create a new report or import an existing one to get started.</p>
+      </div>
+    }
+
+  </div>
+
+</div>

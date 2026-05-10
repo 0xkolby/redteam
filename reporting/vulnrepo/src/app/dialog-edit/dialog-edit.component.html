@@ -1,0 +1,111 @@
+<div class="edit-shell">
+
+  <!-- Header -->
+  <div class="edit-header">
+    <div class="edit-header-left">
+      <div class="edit-icon-wrap">
+        @if (col1 || col2) {
+          <mat-icon class="edit-icon">edit</mat-icon>
+        }
+        @if (col3 || col4 || col5 || col6) {
+          <mat-icon class="edit-icon danger-icon">delete_outline</mat-icon>
+        }
+      </div>
+      <div class="edit-header-text">
+        @if (col1) { <span class="edit-title">Edit report title</span> }
+        @if (col2) { <span class="edit-title">Edit issue title</span> }
+        @if (col3) { <span class="edit-title">Remove issue</span> }
+        @if (col4) { <span class="edit-title">Remove changelog event</span> }
+        @if (col5) { <span class="edit-title">Remove report</span> }
+        @if (col6) { <span class="edit-title">Clear changelog</span> }
+      </div>
+    </div>
+    <button mat-icon-button class="tool-btn close-btn" (click)="cancel()" title="Close">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <!-- Body -->
+  <mat-dialog-content class="edit-body">
+
+    @if (col1) {
+      <p class="edit-label">Report title</p>
+      <mat-form-field class="edit-field" appearance="outline" color="accent">
+        <input [formControl]="reportname" type="text" matInput cdkFocusInitial>
+        @if (reportname.hasError('notempty')) {
+          <mat-error><strong>Title must not be empty!</strong></mat-error>
+        }
+      </mat-form-field>
+    }
+
+    @if (col2) {
+      <p class="edit-label">Issue title</p>
+      <mat-form-field class="edit-field" appearance="outline" color="accent">
+        <input [formControl]="title" type="text" matInput cdkFocusInitial>
+        @if (title.hasError('notempty')) {
+          <mat-error><strong>Title must not be empty!</strong></mat-error>
+        }
+      </mat-form-field>
+    }
+
+    @if (col3 || col4 || col5) {
+      <div class="confirm-card">
+        <mat-icon class="confirm-icon">warning_amber</mat-icon>
+        <div class="confirm-text">
+          <p class="confirm-headline">This action cannot be undone.</p>
+          @if (col3) { <p class="confirm-item">{{ data[1].item.title }}</p> }
+          @if (col4) { <p class="confirm-item">{{ data[1].item.desc }}</p> }
+          @if (col5) { <p class="confirm-item">{{ data[1].item.report_name }}</p> }
+        </div>
+      </div>
+    }
+
+    @if (col6) {
+      <div class="confirm-card">
+        <mat-icon class="confirm-icon">warning_amber</mat-icon>
+        <div class="confirm-text">
+          <p class="confirm-headline">This action cannot be undone.</p>
+          <p class="confirm-item">All events will be permanently removed from the changelog.</p>
+        </div>
+      </div>
+    }
+
+  </mat-dialog-content>
+
+  <!-- Actions -->
+  <div class="edit-actions">
+    <button class="action-btn cancel-btn" (click)="cancel()">Cancel</button>
+
+    @if (col1) {
+      <button class="action-btn save-btn" (click)="changereportname()">
+        <mat-icon>check</mat-icon>Save
+      </button>
+    }
+    @if (col2) {
+      <button class="action-btn save-btn" (click)="changeissuetitle()">
+        <mat-icon>check</mat-icon>Save
+      </button>
+    }
+    @if (col3) {
+      <button class="action-btn danger-btn" (click)="removeissue(data[1].item)">
+        <mat-icon>delete</mat-icon>Remove
+      </button>
+    }
+    @if (col4) {
+      <button class="action-btn danger-btn" (click)="removechangelog(data[1].item)">
+        <mat-icon>delete</mat-icon>Remove
+      </button>
+    }
+    @if (col5) {
+      <button class="action-btn danger-btn" (click)="removeReport(data[1].item)">
+        <mat-icon>delete</mat-icon>Remove
+      </button>
+    }
+    @if (col6) {
+      <button class="action-btn danger-btn" (click)="removechangelogall()">
+        <mat-icon>delete_sweep</mat-icon>Remove all
+      </button>
+    }
+  </div>
+
+</div>

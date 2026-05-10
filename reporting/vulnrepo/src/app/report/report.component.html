@@ -1,0 +1,1406 @@
+<!-- Sticky unsaved-changes bar -->
+@if (stickyBarVisible && decryptedReportDataChanged) {
+<div class="report-sticky-bar">
+  <div class="report-sticky-bar-inner">
+    <span class="report-sticky-bar-msg">
+      <mat-icon>notifications_active</mat-icon>
+      You have unsaved changes
+    </span>
+    <div class="report-sticky-bar-actions">
+      <button mat-stroked-button class="report-sticky-discard-btn" (click)="discardChanges()"
+        title="Revert to last saved version">
+        <mat-icon>undo</mat-icon> Discard
+      </button>
+      <button mat-flat-button color="primary" class="report-sticky-save-btn"
+        [class.rh-save-btn--pulse]="youhaveunsavedchanges && !report_encryption_in_progress"
+        [disabled]="report_encryption_in_progress"
+        (click)="saveReportChanges(reportdesc.report_id)">
+        @if (report_encryption_in_progress) {
+          <span class="report-sticky-save-btn__spinner"></span>
+          Please wait…
+        } @else {
+          <span class="report-sticky-save-btn__label"><mat-icon>save</mat-icon> Save &amp; release v.{{ decryptedReportDataChanged.report_version + 1 }}</span>
+        }
+      </button>
+    </div>
+  </div>
+</div>
+}
+
+<div class="report-page" [class.report-page--bar-visible]="stickyBarVisible">
+
+  <!-- Hero -->
+  <div class="rh">
+    <div class="rh-glow"></div>
+    <div class="rh-grid"></div>
+    <div class="rh-stripe"></div>
+
+    <div class="rh-body">
+
+      <!-- Title row -->
+      <div class="rh-title-row">
+        <div class="rh-icon">
+          <img title="VULNRΞPO REPORT" src="assets/issue.png" alt="Report icon">
+        </div>
+        <h1 class="rh-title">
+          {{reportdesc?.report_name}}
+          @if (decryptedReportDataChanged) {
+          <a class="rh-edit-btn" title="Edit report name" [routerLink]="[]"
+            (click)="editreporttitle(reportdesc)">
+            <mat-icon>edit</mat-icon>
+          </a>
+          }
+        </h1>
+      </div>
+
+      <!-- Progress states -->
+      @if (api_connection_status) {
+      <div class="rh-progress">
+        <span class="rh-progress-label">API connection — please wait</span>
+        <mat-progress-bar style="width:260px;" color="accent" mode="indeterminate"></mat-progress-bar>
+      </div>
+      }
+      @if (report_decryption_in_progress) {
+      <div class="rh-progress">
+        <span class="rh-progress-label">Decrypting report — please wait</span>
+        <mat-progress-bar style="width:260px;" color="accent" mode="indeterminate"></mat-progress-bar>
+      </div>
+      }
+      @if (report_encryption_in_progress) {
+      <div class="rh-progress">
+        <span class="rh-progress-label">Encrypting report — please wait</span>
+        <mat-progress-bar style="width:260px;" color="accent" mode="indeterminate"></mat-progress-bar>
+      </div>
+      }
+
+      <!-- Meta data-grid -->
+      @if (!api_connection_status) {
+      <div class="rh-meta-grid">
+        @if (!report_decryption_in_progress) {
+        <div class="rh-meta-cell">
+          <span class="rh-meta-label">
+            <mat-icon class="rh-meta-icon">fingerprint</mat-icon>ID
+          </span>
+          <span class="rh-meta-value">
+            {{reportdesc?.report_id}}
+            @if (report_source_api) { <mat-icon class="rh-meta-inline-icon" color="accent">public</mat-icon> }
+          </span>
+        </div>
+        <div class="rh-meta-div"></div>
+        <div class="rh-meta-cell">
+          <span class="rh-meta-label">
+            <mat-icon class="rh-meta-icon">calendar_today</mat-icon>Created
+          </span>
+          <span class="rh-meta-value">{{reportdesc?.report_createdate | date:'mediumDate'}}</span>
+        </div>
+        }
+        @if (decryptedReportDataChanged) {
+        <div class="rh-meta-div"></div>
+        <div class="rh-meta-cell">
+          <span class="rh-meta-label">
+            <mat-icon class="rh-meta-icon">local_offer</mat-icon>Version
+          </span>
+          <span class="rh-meta-value">
+            <b class="rh-version-badge">v{{decryptedReportDataChanged?.report_version}}</b>
+            <button class="rh-history-btn" (click)="showHistory(reportdesc.report_id)">
+              <mat-icon>history</mat-icon>History
+            </button>
+          </span>
+        </div>
+        }
+      </div>
+      }
+
+      <!-- Severity findings strip -->
+      @if (decryptedReportDataChanged && decryptedReportDataChanged.report_vulns.length > 0) {
+      <div class="rh-findings">
+        <span class="rh-findings-label">
+          <mat-icon>bug_report</mat-icon>Findings
+        </span>
+        <div class="report-severity-strip">
+          @for (sev of severitytable; track sev) {
+          @if (sev.value > 0) {
+          <span class="report-sev-pill sev-{{ sev.name | lowercase }}">
+            <span class="report-sev-count">{{ sev.value }}</span>
+            {{ sev.name }}
+          </span>
+          }
+          }
+        </div>
+      </div>
+      }
+
+      <!-- Remediation progress -->
+      @if (decryptedReportDataChanged && decryptedReportDataChanged.report_vulns.length > 0) {
+      <div class="rh-remediation">
+        <span class="rh-remediation-label">
+          <mat-icon>check_circle_outline</mat-icon>Remediation
+        </span>
+        <div class="rh-remediation-track">
+          <div class="rh-remediation-fill" [style.width.%]="issueProgress"
+            [class.rh-remediation-fill--done]="issueProgress === 100"></div>
+        </div>
+        <span class="rh-remediation-pct">{{ issueProgress }}%</span>
+      </div>
+      }
+
+      <!-- Save action bar -->
+      @if (decryptedReportDataChanged) {
+      <div class="rh-action-bar">
+        <div class="rh-action-meta">
+          @if (reportdesc?.report_lastupdate !== '' && reportdesc?.report_lastupdate !== 0 && lastsavereportdata == '')
+          {
+          @if (!youhaveunsavedchanges && savemsg) {
+          <span>{{savemsg}}</span><br>
+          }
+          Last release: <b><i>{{reportdesc?.report_lastupdate | date:'medium'}}</i></b>
+          }
+          @if (lastsavereportdata !== '') {
+          @if (!youhaveunsavedchanges && savemsg) {
+          <span>{{savemsg}}</span><br>
+          }
+          Last release: <b style="color:#4ade80;"><i>{{lastsavereportdata | date:'medium'}}</i></b>
+          }
+        </div>
+      </div>
+      }
+    </div>
+  </div>
+
+  <!-- Sections -->
+  <div class="report-sections">
+
+
+    @if (decryptedReportDataChanged) {
+    <div>
+      <!-- Report details -->
+      <mat-card appearance="outlined" class="report-section">
+        <mat-card-header>
+          <div mat-card-avatar>
+            <mat-icon>description</mat-icon>
+          </div>
+          <mat-card-title>Details</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div fxLayout="row wrap" fxLayoutGap="10px grid">
+            <div fxFlex="50%" fxFlex.sm="100%" fxFlex.xs="100%">
+              <mat-form-field appearance="outline" class="example-full-width" color="accent">
+                <mat-label>Report scope</mat-label>
+                <div style="position:relative;">
+                  <textarea matInput style="display:block;" rows="6"
+                    [(ngModel)]="decryptedReportDataChanged.report_scope"
+                    value="{{decryptedReportDataChanged?.report_scope}}"></textarea>
+                  <div style="position:absolute;top: 10px; right: 10px;">
+                    <button mat-icon-button color="accent" (click)="editorFullscreenScope()"
+                      title="Fullscreen Text Editor">
+                      <mat-icon>fullscreen</mat-icon>
+                    </button>
+                  </div>
+                </div>
+                <mat-hint>You can use Markdown or HTML.
+                  <a class="active-link" href="javascript:void(0);" (click)="addtablescope()"
+                    title="Insert table to scope.">[T]</a>&nbsp;
+                  <a class="active-link" href="javascript:void(0);" (click)="addcodescope()"
+                    title="Insert code to scope.">[C]</a>
+                </mat-hint>
+              </mat-form-field>
+            </div>
+            <div fxFlex="50%" fxFlex.sm="100%" fxFlex.xs="100%">
+              <div fxLayout="row wrap" fxLayoutGap="10px grid">
+                <div fxFlex="100%" fxFlex.sm="100%" fxFlex.xs="100%">
+                  <div fxLayout="row wrap" fxLayoutGap="10px grid">
+                    <div fxFlex="50%" fxFlex.sm="50%" fxFlex.xs="100%">
+                      <mat-form-field class="example-full-width" color="accent">
+                        <mat-label>Research start date</mat-label>
+                        <input matInput [matDatepicker]="picker" (dateChange)="onDateChangeReportstart($event)"
+                          [value]="renderdateformat(decryptedReportDataChanged.report_metadata.starttest)">
+                        <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+                        <mat-datepicker #picker></mat-datepicker>
+                      </mat-form-field>
+                    </div>
+                    <div fxFlex="50%" fxFlex.sm="50%" fxFlex.xs="100%">
+                      <mat-form-field class="example-full-width" color="accent">
+                        <mat-label>Research end date</mat-label>
+                        <input matInput [matDatepicker]="pickerend" (dateChange)="onDateChangeReportend($event)"
+                          [value]="renderdateformat(decryptedReportDataChanged.report_metadata.endtest)">
+                        <mat-datepicker-toggle matSuffix [for]="pickerend"></mat-datepicker-toggle>
+                        <mat-datepicker #pickerend></mat-datepicker>
+                      </mat-form-field>
+                    </div>
+                  </div>
+                </div>
+                <div fxFlex="100%" fxFlex.sm="100%" fxFlex.xs="100%">
+                  <mat-form-field appearance="outline" class="example-full-width" color="accent">
+                    <mat-label>Report summary</mat-label>
+                    <div style="position:relative;">
+                      <textarea matInput rows="2" [(ngModel)]="decryptedReportDataChanged.report_summary"
+                        value="{{decryptedReportDataChanged?.report_summary}}"></textarea>
+                      @if (aiconnected) {
+                      <div style="position:absolute;top: 10px; right: 10px;">
+                        <button mat-icon-button color="accent" title="AI report summary" [matMenuTriggerFor]="menu">
+                          <mat-icon>photo_filter</mat-icon>
+                        </button>
+                        <mat-menu #menu="matMenu">
+                          <button mat-menu-item (click)="aiasist()"><mat-icon
+                              class="vertical-align-middle padding-bottom-3">photo_filter</mat-icon> AI report
+                            summary</button>
+                          <button mat-menu-item (click)="goaisettings()"><mat-icon
+                              class="vertical-align-middle padding-bottom-3">settings</mat-icon> Settings</button>
+                        </mat-menu>
+                      </div>
+                      }
+                    </div>
+                  </mat-form-field>
+                  @if (aiprogress) {
+                  <mat-progress-bar color="accent" mode="indeterminate"></mat-progress-bar>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+      <!-- Issues list -->
+      <mat-card appearance="outlined" class="report-section">
+        <mat-card-header>
+          <div mat-card-avatar>
+            <mat-icon>bug_report</mat-icon>
+          </div>
+          <mat-card-title>Issues ({{decryptedReportDataChanged.report_vulns.length}})</mat-card-title>
+          <span style="flex:1"></span>
+          <div class="issues-header-actions">
+            <button mat-icon-button (click)="kanbanView = !kanbanView"
+              [title]="kanbanView ? 'List view' : 'Board view'"
+              [color]="kanbanView ? 'accent' : ''">
+              <mat-icon>{{ kanbanView ? 'view_list' : 'view_column' }}</mat-icon>
+            </button>
+            <button mat-button (click)="import_issues()">
+              <mat-icon class="vertical-align-middle padding-bottom-3">playlist_add</mat-icon>Import
+            </button>
+            <div id="rightopts">
+              @if (decryptedReportDataChanged.report_vulns.length != 0) {
+              <button [matMenuTriggerFor]="dropdownMenuOne" mat-button>
+                <mat-icon class="vertical-align-middle padding-bottom-3">arrow_downward</mat-icon>Export
+              </button>
+              }
+              <mat-menu #dropdownMenuOne="matMenu">
+                <button mat-menu-item (click)="export_issues(decryptedReportDataChanged.report_vulns, 'all')">Export
+                  all</button>
+                @if (selectedIssues.length >= 1) {
+                <button mat-menu-item
+                  (click)="export_issues(decryptedReportDataChanged.report_vulns, 'selected')">Export selected
+                  ({{selectedIssues.length}})</button>
+                }
+                <button mat-menu-item [matMenuTriggerFor]="bysev">Export by Severity</button>
+                @if (getTags(decryptedReportDataChanged.report_vulns) >= 1) {
+                <button mat-menu-item [matMenuTriggerFor]="bytag">Export by Tag</button>
+                }
+              </mat-menu>
+              <mat-menu #bysev="matMenu">
+                <button mat-menu-item
+                  (click)="export_by_severity(decryptedReportDataChanged.report_vulns, 'Critical')">Critical</button>
+                <button mat-menu-item
+                  (click)="export_by_severity(decryptedReportDataChanged.report_vulns, 'High')">High</button>
+                <button mat-menu-item
+                  (click)="export_by_severity(decryptedReportDataChanged.report_vulns, 'Medium')">Medium</button>
+                <button mat-menu-item
+                  (click)="export_by_severity(decryptedReportDataChanged.report_vulns, 'Low')">Low</button>
+                <button mat-menu-item
+                  (click)="export_by_severity(decryptedReportDataChanged.report_vulns, 'Info')">Info</button>
+              </mat-menu>
+              <mat-menu #bytag="matMenu">
+                @for (tagsin of getAllTAgs(); track tagsin) {
+                <button mat-menu-item (click)="export_by_tag(tagsin)">{{tagsin}}</button>
+                }
+              </mat-menu>
+            </div>
+            @if (decryptedReportDataChanged.report_vulns.length > 1) {
+            <button mat-button [matMenuTriggerFor]="menu">
+              <mat-icon class="vertical-align-middle padding-bottom-3">swap_vert</mat-icon>Sort
+            </button>
+            <mat-menu #menu="matMenu">
+              <button mat-menu-item (click)="sortbyseverity()">Severity</button>
+              <button mat-menu-item (click)="sortbycvss()">CVSS</button>
+            </mat-menu>
+            }
+          </div>
+        </mat-card-header>
+        <mat-card-content>
+          @if (decryptedReportDataChanged.report_vulns.length > 0) {
+          <div class="report-issue-filter-bar">
+            <mat-form-field appearance="outline" class="report-issue-search" color="accent" subscriptSizing="dynamic"
+              [class.has-error]="issueFilterError">
+              <mat-label>Filter issues</mat-label>
+              <mat-icon matPrefix>filter_alt</mat-icon>
+              <input matInput [(ngModel)]="issueFilterQuery" (ngModelChange)="applyIssueFilter()"
+                placeholder='severity:High cvss:>=7 -status:Fixed "sql injection"' spellcheck="false"
+                autocomplete="off">
+              <button matSuffix mat-icon-button type="button" title="Filter syntax help"
+                (click)="openIssueFilterHelp(); $event.stopPropagation()">
+                <mat-icon>help_outline</mat-icon>
+              </button>
+              @if (issueFilterQuery) {
+              <button matSuffix mat-icon-button type="button" (click)="clearIssueFilter()" title="Clear filter">
+                <mat-icon>close</mat-icon>
+              </button>
+              }
+            </mat-form-field>
+            <div class="report-sev-filters">
+              @for (sev of issueFilterSeverities; track sev) {
+              <button mat-stroked-button type="button" class="sev-filter-btn sev-filter-{{ sev | lowercase }}"
+                [class.active]="isIssueSeverityActive(sev)" (click)="toggleIssueSeverityToken(sev)"
+                title="Toggle severity:{{ sev }}">
+                {{ sev }}
+              </button>
+              }
+            </div>
+            @if (getAllTAgs().length > 0) {
+            <div class="report-tag-filters">
+              @for (tag of getAllTAgs(); track tag) {
+              <button type="button" class="tag-filter-btn tag-color-{{ tagColor(tag) }}"
+                [class.active]="isIssueTagActive(tag)" (click)="toggleIssueTagToken(tag)"
+                title="Filter tag:{{ tag }}">
+                {{ tag }}
+              </button>
+              }
+            </div>
+            }
+          </div>
+          @if (issueFilterError) {
+          <div class="report-filter-error">
+            <mat-icon>error_outline</mat-icon>
+            <span>{{ issueFilterError }}</span>
+          </div>
+          }
+          @if (!issueFilterError && issueFilterPills.length > 0) {
+          <div class="report-filter-pills" title="Parsed filter expression">
+            @for (pill of issueFilterPills; track $index) {
+            @if (pill.connector) {
+            <span class="filter-pill-connector">{{ pill.connector }}</span>
+            }
+            <span class="filter-pill" [class.negated]="pill.negated">
+              @if (pill.negated) {<span class="filter-pill-not">NOT</span>}
+              <span class="filter-pill-label">{{ pill.label }}</span>
+              <button type="button" class="filter-pill-remove" (click)="removeIssueFilterPill(pill)"
+                [title]="'Remove ' + (pill.negated ? 'NOT ' : '') + pill.label" aria-label="Remove filter">
+                <mat-icon>close</mat-icon>
+              </button>
+            </span>
+            }
+          </div>
+          }
+          @if (selectedResult.length === 0 && issueFilterQuery && !issueFilterError) {
+          <div class="report-filter-empty">
+            <mat-icon>search_off</mat-icon>
+            <p>No issues match your filter.</p>
+            <button mat-stroked-button color="accent" (click)="clearIssueFilter()">
+              Clear filter
+            </button>
+          </div>
+          }
+          }
+          <!-- Kanban board view -->
+          @if (kanbanView) {
+          <div class="kanban-board" cdkDropListGroup>
+            @for (col of kanbanColumns; track col.status) {
+            <div class="kanban-col">
+              <div class="kanban-col-header kanban-col-header--{{ col.cssClass }}">
+                <span class="kanban-col-title">{{ col.label }}</span>
+                <span class="kanban-col-count">{{ getKanbanIssues(col.status).length }}</span>
+              </div>
+              <div class="kanban-col-body"
+                cdkDropList
+                cdkDropListSortingDisabled
+                [cdkDropListData]="col.status"
+                (cdkDropListDropped)="dropKanban($event)">
+                @for (issue of getKanbanIssues(col.status); track issue) {
+                <div class="kanban-card kanban-card--{{ issue.severity | lowercase }}"
+                  cdkDrag [cdkDragData]="issue"
+                  (click)="editissuetitle(issue)" role="button" [title]="issue.title">
+                  <div class="kanban-card-title">{{ issue.title }}</div>
+                  <div class="kanban-card-meta">
+                    <span class="sev-chip sev-chip--{{ issue.severity | lowercase }} kanban-sev-chip">{{ issue.severity }}</span>
+                    @if (issue.cvss) {
+                    <span class="kanban-card-cvss">CVSS {{ issue.cvss }}</span>
+                    }
+                  </div>
+                  @if (issue.tags?.length > 0) {
+                  <div class="kanban-card-tags">
+                    @for (tag of issue.tags.slice(0, 3); track tag) {
+                    <span class="kanban-tag tag-color-{{ tagColor(tag.name) }}">{{ tag.name }}</span>
+                    }
+                    @if (issue.tags.length > 3) {
+                    <span class="kanban-tag kanban-tag--more">+{{ issue.tags.length - 3 }}</span>
+                    }
+                  </div>
+                  }
+                  <!-- drag handle affordance -->
+                  <div class="kanban-drag-handle" cdkDragHandle title="Drag to change status">
+                    <mat-icon>drag_indicator</mat-icon>
+                  </div>
+                </div>
+                } @empty {
+                <div class="kanban-col-empty">Drop issues here</div>
+                }
+              </div>
+            </div>
+            }
+          </div>
+          }
+
+          <!-- List view (paginator + accordion) -->
+          @if (!kanbanView) {
+          <div [hidden]="decryptedReportDataChanged.report_vulns.length == 0">
+            <mat-paginator #paginatorIssues color="accent" [pageSizeOptions]="[20, 50, 100, 250]"
+              (page)="pageEvent=getData($event)" showFirstLastButtons></mat-paginator>
+            <br>
+          </div>
+          <mat-accordion cdkDropList (cdkDropListDropped)="drop($event)" multi="true">
+            @for (dec_data of selectedResult; track dec_data; let i = $index) {
+            <mat-expansion-panel class="issue-panel issue-panel--{{dec_data.severity | lowercase}}"
+              (opened)="panelOpenState = true" (closed)="panelOpenState = false" cdkDrag
+              (paste)="onPasteAttach($event, dec_data)">
+              <mat-expansion-panel-header fxLayout="row wrap" cdkDragHandle>
+                <mat-panel-title fxLayoutAlign="start">
+                  <div style="white-space: nowrap;">
+                    <mat-checkbox [checked]="checkcheckbox(i)" (change)="toggle(i,$event.checked)"
+                      (click)="$event.stopPropagation()"></mat-checkbox>&nbsp;&nbsp;
+                    <span class="sev-chip sev-chip--{{dec_data.severity | lowercase}}">{{dec_data.severity}}</span>
+                    &nbsp;&nbsp;{{dec_data.title}}
+                  </div>
+                </mat-panel-title>
+                <mat-panel-description fxLayoutAlign="end center">
+                  <div>
+                    <div fxLayoutAlign="center start" fxFlex="100%" fxFlex.sm="100%" fxFlex.xs="100%" fxHide.xs
+                      fxHide.sm>
+                      <mat-chip-listbox style="white-space: nowrap;">
+                        @for (tag of dec_data.tags.slice(0, 3); track tag) {
+                        <mat-chip-option [selectable]="false" ngDefaultControl
+                          [class]="'issue-tag-chip tag-color-' + tagColor(tag.name)">
+                          {{tag.name}}
+                        </mat-chip-option>
+                        }
+                      </mat-chip-listbox>
+                    </div>
+                  </div>
+                  &nbsp;
+                  @if (dec_data?.bounty) {
+                  <div fxHide.xs fxHide.sm>
+                    @if (dec_data?.bounty.length > 0) {
+                    <mat-icon title="Found bug-bounty program related to the issue"
+                      color="accent">attach_money</mat-icon>
+                    }
+                  </div>
+                  }
+                  @if (dec_data?.status) {
+                  <div fxHide.xs fxHide.sm>
+                    <span class="status-chip status-chip--{{dec_data.status}}">
+                      @if (dec_data.status === 1) { Open }
+                      @if (dec_data.status === 2) { In Progress }
+                      @if (dec_data.status === 3) { Fixed }
+                      @if (dec_data.status === 4) { Won't Fix }
+                    </span>
+                  </div>
+                  }
+                  &nbsp;
+                  <div>
+                    @if (decryptedReportDataChanged) {
+                    <button mat-icon-button
+                      style="width: 30px; height: 30px; line-height: 5px; border-radius: 70%;padding: 0px;"
+                      title="Edit issue title" [routerLink]="[]"
+                      (click)="editissuetitle(dec_data);$event.stopPropagation();">
+                      <mat-icon class="vertical-align-middle valign-issues-center padding-bottom-3">edit</mat-icon>
+                    </button>
+                    }
+                  </div>
+                  @if (dec_data.files.length > 0) {
+                  <mat-icon title="Attached file" style="color:grey"
+                    class="vertical-align-middle padding-bottom-3">attach_file</mat-icon>
+                  }
+                </mat-panel-description>
+              </mat-expansion-panel-header>
+              <mat-expansion-panel-header *cdkDragPlaceholder></mat-expansion-panel-header>
+              <!-- Row 1: PoC + meta -->
+              <div class="issue-form-main-grid">
+                <mat-form-field appearance="outline" class="example-full-width poc-form-field" color="accent">
+                  <mat-label>Proof of Concept</mat-label>
+                  <div class="poc-textarea-wrapper">
+                    <textarea #textareaheight [(ngModel)]="dec_data.poc" (change)="changePoC(dec_data)" matInput
+                      cdkTextareaAutosize cdkAutosizeMinRows="8" cdkAutosizeMaxRows="20"
+                      placeholder="Steps to reproduce, command output, code snippets..."></textarea>
+                    <button mat-icon-button color="accent" (click)="editorFullscreenPoC(dec_data)"
+                      title="Fullscreen Text Editor" class="poc-fullscreen-btn">
+                      <mat-icon>fullscreen</mat-icon>
+                    </button>
+                  </div>
+                  <mat-hint><span class="sev-toggle-label">Supports Markdown</span></mat-hint>
+                </mat-form-field>
+                <div class="issue-form-meta-col">
+                  <div class="sev-toggle-group">
+                    <span class="sev-toggle-label">Severity</span>
+                    <div class="sev-toggle-buttons">
+                      @for (sev of dataSourceforseverity; track sev) {
+                      <button mat-stroked-button type="button" class="sev-btn sev-{{sev.severity | lowercase}}"
+                        [class.sev-btn-active]="dec_data.severity === sev.severity"
+                        (click)="dec_data.severity = sev.severity; doStats()" [title]="sev.severity">
+                        {{sev.severity}}
+                      </button>
+                      }
+                    </div>
+                  </div>
+                  <div class="sev-toggle-group">
+                    <span class="sev-toggle-label">Issue status</span>
+                    <div class="status-toggle-buttons">
+                      @for (issuestat of issueStatus; track issuestat) {
+                      <button mat-stroked-button type="button" class="status-btn status-{{issuestat.value}}"
+                        [class.status-btn-active]="dec_data.status === issuestat.value"
+                        (click)="dec_data.status = issuestat.value; doStats()" [title]="issuestat.status">
+                        {{issuestat.status}}
+                      </button>
+                      }
+                    </div>
+                  </div>
+                  <mat-form-field class="example-full-width" color="accent">
+                    <mat-label>Create issue date</mat-label>
+                    <input matInput [matDatepicker]="picker" (dateChange)="onDateChange(dec_data, $event)"
+                      [value]="renderdateformat(dec_data.date)">
+                    <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+                    <mat-datepicker #picker></mat-datepicker>
+                  </mat-form-field>
+                </div>
+              </div>
+              <!-- Row 2: Description/Tags + References/CVSS/CVE/Bounty -->
+              <div class="issue-form-detail-grid">
+                <div class="issue-form-col">
+                  <mat-form-field appearance="outline" class="example-full-width" color="accent">
+                    <mat-label>Description</mat-label>
+                    <textarea [(ngModel)]="dec_data.desc" matInput rows="6"></textarea>
+                  </mat-form-field>
+                  @if (dec_data.tags) {
+                  <mat-form-field class="example-tags-list" color="accent">
+                    <mat-label>Tags</mat-label>
+                    <mat-chip-grid #tagList aria-label="Tags">
+                      @for (tag of dec_data.tags; track tag) {
+                      <mat-chip-row [(ngModel)]="dec_data.tags" [selectable]="selectable" [removable]="removable"
+                        (removed)="TAGremove(tag, dec_data)" ngDefaultControl
+                        [class]="'tag-color-' + tagColor(tag.name)">
+                        {{tag.name}}
+                        @if (removable) {
+                        <mat-icon matChipRemove>cancel</mat-icon>
+                        }
+                      </mat-chip-row>
+                      }
+                      <input placeholder="New tag..." #tagInputEl
+                        [matChipInputFor]="tagList"
+                        [matChipInputSeparatorKeyCodes]="separatorKeysCodes" [matChipInputAddOnBlur]="addOnBlur"
+                        (matChipInputTokenEnd)="TAGadd($event, dec_data)"
+                        [matAutocomplete]="tagAuto"
+                        (input)="tagFilterInput = $event.target['value']">
+                    </mat-chip-grid>
+                    <mat-autocomplete #tagAuto="matAutocomplete" (optionSelected)="onTagAutoSelect($event, dec_data, tagInputEl)">
+                      @for (suggestion of getTagSuggestions(tagFilterInput, dec_data); track suggestion) {
+                      <mat-option [value]="suggestion">{{ suggestion }}</mat-option>
+                      }
+                    </mat-autocomplete>
+                  </mat-form-field>
+                  }
+                </div>
+                <div class="issue-form-col">
+                  <mat-form-field appearance="outline" class="example-full-width" color="accent">
+                    <mat-label>References</mat-label>
+                    <mat-icon matPrefix style="margin-right:6px; opacity:0.7;">link</mat-icon>
+                    <textarea [(ngModel)]="dec_data.ref" matInput cdkTextareaAutosize cdkAutosizeMinRows="3"
+                      cdkAutosizeMaxRows="8"
+                      placeholder="https://example.com/advisory&#10;https://cve.mitre.org/cgi-bin/cvename.cgi?name=..."></textarea>
+
+                  </mat-form-field>
+                  <div class="issue-form-cvss-row">
+                    <mat-form-field class="example-full-width" color="accent">
+                      <input matInput placeholder="CVSS" [(ngModel)]="dec_data.cvss" value="{{dec_data.cvss}}">
+                      <button mat-button (click)="openDialogCVSS(dec_data)" style="line-height: 25px;" color="accent"
+                        matSuffix title="Calculate CVSS">
+                        <mat-icon class="vertical-align-middle padding-bottom-3 size-45">add_circle_outline</mat-icon>
+                        CVSS
+                      </button>
+                    </mat-form-field>
+                    <mat-form-field class="example-full-width" color="accent">
+                      <input matInput placeholder="CVE" [(ngModel)]="dec_data.cve" value="{{dec_data.cve}}">
+                      <button mat-button (click)="openDialogCVE(dec_data)" style="line-height: 25px;" color="accent"
+                        matSuffix title="Search CVE">
+                        <mat-icon class="vertical-align-middle padding-bottom-3 size-45">search</mat-icon> CVE
+                      </button>
+                    </mat-form-field>
+                  </div>
+                  @if (dec_data?.bounty) {
+                  <div class="issue-bounty-row">
+                    <div class="issue-bounty-list">
+                      @if (BBmsg != '') {
+                      <p>{{BBmsg}}<mat-progress-bar color="accent" mode="indeterminate"></mat-progress-bar></p>
+                      }
+                      @for (bounty of dec_data?.bounty; track bounty) {
+                      <button mat-stroked-button color="accent" (click)="redirectBounty(bounty?.url)"
+                        title="{{bounty?.url}}">
+                        <mat-icon>attach_money</mat-icon>{{bounty?.name}}
+                      </button>
+                      }
+                    </div>
+                    <div class="issue-bounty-search">
+                      <button mat-raised-button color="primary" matBadge="{{dec_data?.bounty.length}}"
+                        matBadgeColor="accent" (click)="searchBounty(dec_data)"
+                        title="Search for bug bounty program base on POC">
+                        <mat-icon>attach_money</mat-icon>
+                        <mat-icon>search</mat-icon>
+                      </button>
+                    </div>
+                  </div>
+                  }
+                </div>
+              </div>
+              <!-- Row 3: Attachments -->
+              @if (dec_data.files.length > 0) {
+              <div class="attach-section-header">
+                
+                <span class="attach-section-label">
+                  <mat-icon>attach_file</mat-icon>Attachments
+                </span>
+                <hr class="attach-divider">
+              </div>
+              <div class="issue-form-files-row">
+                @for (key of dec_data.files; track key) {
+                <div class="attach-row">
+                  <mat-icon class="attach-type-icon">
+                    {{key.type.includes('image') ? 'image' : key.type.includes('video') ? 'videocam' : 'attach_file'}}
+                  </mat-icon>
+                  <div class="attach-info">
+                    @if (key.type.includes('image') || key.type.includes('video') && key.data.length <= 30000000) {
+                      <button class="attach-title-link" mat-button (click)="openattachfullscreen(key, dec_data)">{{key.title}}</button>
+                    } @else {
+                      <span class="attach-title-plain">{{key.title}}</span>
+                    }
+                    <span class="attach-meta">{{key.date | date:'medium'}} &middot; {{key.size | filesize}}</span>
+                  </div>
+                  <div class="attach-actions">
+                    <button mat-icon-button (click)="downloadAttach(key.data, key.title)" title="Download file">
+                      <mat-icon color="accent">file_download</mat-icon>
+                    </button>
+                    <button mat-icon-button (click)="removeAttach(key, dec_data)" title="Remove file">
+                      <mat-icon color="warn">delete_forever</mat-icon>
+                    </button>
+                  </div>
+                </div>
+                }
+              </div>
+              }
+              <div class="issue-action-strip">
+                <button mat-stroked-button class="issue-action-btn" (click)="fileuploadInput.click()"
+                  title="Attach file">
+                  <mat-icon>attach_file</mat-icon>Attach
+                  <input type="file" #fileuploadInput id="file" accept=".*"
+                    (change)="uploadAttach($event.target, dec_data)" style="display:none;" multiple>
+                </button>
+                @if (upload_in_progress) {
+                <span class="issue-upload-hint">
+                  <mat-progress-bar style="width:140px;" color="accent" mode="indeterminate"></mat-progress-bar>
+                  Uploading…
+                </span>
+                }
+                <span class="issue-action-strip-spacer"></span>
+                <button mat-stroked-button class="issue-action-btn" (click)="copyIssueMarkdown(dec_data)"
+                  title="Copy issue as Markdown">
+                  <mat-icon>content_copy</mat-icon>Copy MD
+                </button>
+                <button mat-stroked-button class="issue-action-btn" (click)="saveTemplate(dec_data)"
+                  title="Save issue as template">
+                  <mat-icon>save_as</mat-icon>Save template
+                </button>
+                <button mat-stroked-button class="issue-action-btn issue-action-btn--danger"
+                  (click)="removeIssiue(dec_data)" title="Remove issue">
+                  <mat-icon>delete_forever</mat-icon>Delete
+                </button>
+              </div>
+            </mat-expansion-panel>
+            }
+          </mat-accordion>
+          } <!-- /!kanbanView -->
+          @if (pok == 1) {
+          <div>
+            <br>
+            <mat-expansion-panel class="mat-elevation-z9" disabled>
+              <mat-expansion-panel-header>
+                <mat-panel-title fxLayoutAlign="start center" style="margin-left: 13px;">
+                  <mat-icon style="margin-right: inherit;" class="vertical-align-middle padding-bottom-3" matSuffix>
+                    settings</mat-icon>
+                  <div fxLayout="row wrap" fxLayoutGap="0px" class="example-full-width">
+                    <div fxLayoutAlign="start start" fxFlex="80%" fxFlex.sm="80%" fxFlex.xs="100%">
+                      <button mat-stroked-button color="accent" [routerLink]="[]" (click)="selectall()">
+                        <mat-icon>done_all</mat-icon>
+                        Select all
+                      </button>
+                      &nbsp;
+                      <button mat-stroked-button color="accent" [routerLink]="[]" (click)="deselectall()">
+                        <mat-icon>done_all</mat-icon>
+                        Clear selected ({{ selectedIssues.length }})
+                      </button>
+                      &nbsp;
+                      <button mat-stroked-button color="accent" [routerLink]="[]"
+                        (click)="openissuesedit(selectedIssues)">
+                        <mat-icon>edit</mat-icon>
+                        Edit ({{ selectedIssues.length }})
+                      </button>
+                      &nbsp;
+                      @if (selectedIssues.length >= 2) {
+                      <button mat-stroked-button color="accent" [routerLink]="[]"
+                        (click)="openissuesmerge(selectedIssues)">
+                        <mat-icon>low_priority</mat-icon>
+                        Merge ({{ selectedIssues.length }})
+                      </button>
+                      }
+                    </div>
+                    <div fxLayoutAlign="end end" fxFlex="20%" fxFlex.sm="20%" fxFlex.xs="100%">
+                      <button mat-stroked-button color="warn" (click)="removeSelecteditems(selectedIssues)"
+                        [matMenuTriggerFor]="trewwertwe">
+                        <mat-icon class="vertical-align-middle padding-bottom-3" matSuffix>remove_circle</mat-icon>
+                        Remove
+                        ({{ selectedIssues.length }})
+                      </button>
+                    </div>
+                  </div>
+                </mat-panel-title>
+              </mat-expansion-panel-header>
+            </mat-expansion-panel>
+          </div>
+          }
+          @if (decryptedReportDataChanged.report_vulns.length === 0) {
+          <div class="report-empty-state">
+            <div class="report-empty-icon-wrap">
+              <mat-icon>shield</mat-icon>
+            </div>
+            <h3 class="report-empty-title">No vulnerabilities added yet</h3>
+            <p class="report-empty-desc">Start documenting your findings by adding the first issue to this report.</p>
+            <button class="mat-elevation-z9" mat-fab extended color="accent" (click)="addissue()">
+              <mat-icon>add</mat-icon> Add first issue
+            </button>
+          </div>
+          } @else {
+          <div class="issue-add-banner">
+            <button mat-stroked-button color="accent" (click)="addissue()">
+              <mat-icon>add</mat-icon> Add issue
+            </button>
+          </div>
+          }
+        </mat-card-content>
+      </mat-card>
+      <!-- Stats -->
+      @if (decryptedReportDataChanged.report_vulns.length !== 0) {
+      <div class="stats-dashboard">
+
+        <!-- Header -->
+        <div class="stats-db-header">
+          <div class="stats-db-header-icon">
+            <mat-icon>analytics</mat-icon>
+          </div>
+          <div class="stats-db-header-text">
+            <span class="stats-db-header-title">Statistics</span>
+            <span class="stats-db-header-sub">{{ decryptedReportDataChanged.report_vulns.length }} total findings</span>
+          </div>
+        </div>
+
+        <!-- KPI tiles — one per severity -->
+        <div class="stats-kpi-row">
+          @for (sev of severitytable; track sev.name) {
+          <div class="stats-kpi-tile stats-kpi-tile--{{ sev.name | lowercase }}">
+            <span class="stats-kpi-label">{{ sev.name }}</span>
+            <span class="stats-kpi-value">{{ sev.value }}</span>
+            <span class="stats-kpi-mini-bar">
+              <span class="stats-kpi-mini-bar-fill"
+                [style.width.%]="(sev.value / decryptedReportDataChanged.report_vulns.length) * 100">
+              </span>
+            </span>
+          </div>
+          }
+        </div>
+
+        <!-- Body: breakdown chart + activity calendar -->
+        <div class="stats-body-grid">
+
+          <!-- Left: severity breakdown + status pills -->
+          <div class="stats-panel">
+            <div class="stats-panel-title">Severity distribution</div>
+
+            <!-- Stacked proportional bar -->
+            <div class="stats-stacked-bar">
+              @for (sev of severitytable; track sev.name) {
+              @if (sev.value > 0) {
+              <div class="stats-stacked-seg stats-seg--{{ sev.name | lowercase }}" [style.flex]="sev.value"
+                [title]="sev.name + ': ' + sev.value">
+              </div>
+              }
+              }
+            </div>
+
+            <!-- Horizontal bar rows -->
+            <div class="stats-breakdown">
+              @for (sev of severitytable; track sev.name) {
+              <div class="stats-breakdown-row">
+                <span class="stats-bd-dot stats-bd-dot--{{ sev.name | lowercase }}"></span>
+                <span class="stats-bd-name">{{ sev.name }}</span>
+                <div class="stats-bd-bar-track">
+                  <div class="stats-bd-bar-fill stats-bd-bar-fill--{{ sev.name | lowercase }}"
+                    [style.width.%]="(sev.value / decryptedReportDataChanged.report_vulns.length) * 100">
+                  </div>
+                </div>
+                <span class="stats-bd-count">{{ sev.value }}</span>
+                <span class="stats-bd-pct">{{ ((sev.value / decryptedReportDataChanged.report_vulns.length) * 100) |
+                  number:'1.0-0' }}%</span>
+              </div>
+              }
+            </div>
+
+            <!-- Issue status pills -->
+            <div class="stats-panel-title stats-panel-title--mt">Issue status</div>
+            <div class="stats-status-row">
+              @for (st of statusStatsTable; track st.status) {
+              <div class="stats-status-pill">
+                <span class="stats-status-dot" [style.background]="st.color"></span>
+                <span class="stats-status-label">{{ st.status }}</span>
+                <span class="stats-status-count">{{ st.value }}</span>
+              </div>
+              }
+            </div>
+
+            <!-- Activity heatmap -->
+            <div class="stats-panel-title stats-panel-title--mt">Activity heatmap</div>
+            <div class="heatmap-wrap">
+              <div class="heatmap-top">
+                <div class="heatmap-day-gutter"></div>
+                <div class="heatmap-months-row">
+                  @for (ml of heatmapMonthLabels; track ml.col) {
+                  <span [style.left.px]="ml.col * 14">{{ ml.label }}</span>
+                  }
+                </div>
+              </div>
+              <div class="heatmap-main">
+                <div class="heatmap-day-labels">
+                  <span></span>
+                  <span>Mon</span>
+                  <span></span>
+                  <span>Wed</span>
+                  <span></span>
+                  <span>Fri</span>
+                  <span></span>
+                </div>
+                <div class="heatmap-grid">
+                  @for (week of heatmapWeeks; track $index) {
+                  <div class="heatmap-col">
+                    @for (day of week; track day.date) {
+                    <div class="heatmap-cell" [class.heatmap-out]="day.level === -1"
+                      [class.heatmap-l0]="day.level === 0" [class.heatmap-l1]="day.level === 1"
+                      [class.heatmap-l2]="day.level === 2" [class.heatmap-l3]="day.level === 3"
+                      [class.heatmap-l4]="day.level === 4"
+                      [title]="day.level >= 0 ? (day.count + ' issue' + (day.count !== 1 ? 's' : '') + ' on ' + day.date) : ''">
+                    </div>
+                    }
+                  </div>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: activity calendar -->
+          <div class="stats-panel">
+            <div class="stats-panel-title">Researcher activity</div>
+            <div class="stats-calendar-wrap">
+              <mat-calendar [dateClass]="dateClass()" [selected]="selectedRangeValue" [startAt]="startDate">
+              </mat-calendar>
+            </div>
+          </div>
+
+        </div>
+      </div>
+      }
+      <!-- Researcher -->
+      <mat-card appearance="outlined" class="report-section">
+        <mat-card-header>
+          <div mat-card-avatar>
+            <mat-icon>group</mat-icon>
+          </div>
+          <mat-card-title>Researchers</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="researcher-grid">
+            @for (researchers of decryptedReportDataChanged.researcher; track researchers) {
+            <div class="researcher-card">
+              <div class="researcher-card__header">
+                <div class="researcher-card__avatar" aria-hidden="true">
+                  {{ researchers.reportername ? researchers.reportername[0] : '?' }}
+                </div>
+                <mat-form-field class="researcher-card__name-field" color="accent">
+                  <mat-label>Name</mat-label>
+                  <input matInput [(ngModel)]="researchers.reportername">
+                  <mat-icon matSuffix>person_pin</mat-icon>
+                </mat-form-field>
+                <button mat-icon-button class="researcher-card__delete"
+                  [attr.aria-label]="'Remove researcher ' + (researchers.reportername || '')"
+                  (click)="removeresearcher(researchers)">
+                  <mat-icon>delete_outline</mat-icon>
+                </button>
+              </div>
+              <div class="researcher-card__fields">
+                <mat-form-field class="example-full-width" color="accent">
+                  <mat-label>E-mail</mat-label>
+                  <input matInput [(ngModel)]="researchers.reporteremail">
+                  <mat-icon matSuffix>email</mat-icon>
+                </mat-form-field>
+                <mat-form-field class="example-full-width" color="accent">
+                  <mat-label>Social link</mat-label>
+                  <input matInput [(ngModel)]="researchers.reportersocial">
+                  <mat-icon matSuffix>share</mat-icon>
+                </mat-form-field>
+                <mat-form-field class="example-full-width" color="accent">
+                  <mat-label>Website</mat-label>
+                  <input matInput [(ngModel)]="researchers.reporterwww">
+                  <mat-icon matSuffix>public</mat-icon>
+                </mat-form-field>
+              </div>
+            </div>
+            } @empty {
+            <div class="researcher-empty">
+              <div class="researcher-empty__icon">
+                <mat-icon>verified_user</mat-icon>
+              </div>
+              <p class="researcher-empty__title">No researchers assigned</p>
+              <p class="researcher-empty__desc">Researchers credited in this report will appear here. Add at least one person before publishing.</p>
+              <button mat-flat-button class="researcher-empty__cta" (click)="addresearcher()">
+                <mat-icon>add</mat-icon>Add first researcher
+              </button>
+            </div>
+            }
+            @if (decryptedReportDataChanged.researcher?.length) {
+            <button class="researcher-add-card" (click)="addresearcher()" aria-label="Add researcher">
+              <mat-icon class="researcher-add-card__icon">add_circle_outline</mat-icon>
+              <span class="researcher-add-card__label">Add researcher</span>
+            </button>
+            }
+          </div>
+        </mat-card-content>
+      </mat-card>
+      <!-- changelog -->
+      <mat-card appearance="outlined" class="report-section">
+        <mat-card-header>
+          <div mat-card-avatar>
+            <mat-icon>history</mat-icon>
+          </div>
+          <mat-card-title class="changelog-header-title">
+            <span>Changelog</span>
+            @if (listchangelog?.length) {
+            <span class="changelog-count-pill">{{ listchangelog.length }}</span>
+            }
+          </mat-card-title>
+          <div class="changelog-header-actions">
+            <button mat-stroked-button class="changelog-add-btn" (click)="addchangelog()" title="Add entry">
+              <mat-icon>add</mat-icon> Add entry
+            </button>
+            <button mat-icon-button [matMenuTriggerFor]="changelogmenu" title="More options">
+              <mat-icon>more_horiz</mat-icon>
+            </button>
+            <mat-menu #changelogmenu="matMenu">
+              <a [routerLink]="[]" (click)="removeallfromchangelog()" title="Remove all entries" mat-menu-item>
+                <mat-icon class="vertical-align-middle">delete_sweep</mat-icon> Clear all entries
+              </a>
+            </mat-menu>
+          </div>
+        </mat-card-header>
+        <mat-card-content>
+
+          <!-- Timeline view -->
+          @if (listchangelog && listchangelog.length > 0) {
+          <div class="changelog-timeline">
+            @for (item of listchangelog | slice:0:changelogLimit; track $index; let last = $last) {
+            <div class="changelog-entry"
+              [class.changelog-entry--release]="item.version === decryptedReportDataChanged.report_version"
+              [class.changelog-entry--last]="last && changelogLimit >= listchangelog.length">
+              <div class="changelog-entry-line">
+                <div class="changelog-entry-dot"
+                  [class.changelog-entry-dot--release]="item.version === decryptedReportDataChanged.report_version"
+                  [class.changelog-entry-dot--old]="item.version !== decryptedReportDataChanged.report_version"></div>
+              </div>
+              <div class="changelog-entry-body">
+                <div class="changelog-entry-meta">
+                  <div class="changelog-entry-meta-left">
+                    @if (item.version) {
+                    <span class="changelog-version-badge">
+                      <mat-icon>new_releases</mat-icon>
+                      v{{ item.version }}
+                    </span>
+                    }
+                    <span class="changelog-entry-date">
+                      <mat-icon>schedule</mat-icon>
+                      {{ item.date | date:'MMM d, y · HH:mm' }}
+                    </span>
+                  </div>
+                  <div class="changelog-entry-actions">
+                    <button mat-icon-button class="changelog-action-btn" (click)="editchangelog(item)"
+                      title="Edit entry" aria-label="Edit entry">
+                      <mat-icon>edit</mat-icon>
+                    </button>
+                    <button mat-icon-button class="changelog-action-btn changelog-action-btn--danger"
+                      (click)="removefromchangelog(item)" title="Delete entry" aria-label="Delete entry">
+                      <mat-icon>delete_outline</mat-icon>
+                    </button>
+                  </div>
+                </div>
+                <p class="changelog-entry-desc">{{ item.desc }}</p>
+              </div>
+            </div>
+            }
+          </div>
+          @if (changelogLimit < listchangelog.length) {
+          <div class="changelog-load-more">
+            <button mat-stroked-button class="changelog-load-more-btn" (click)="changelogLimit = changelogLimit + 5">
+              <mat-icon>unfold_more</mat-icon>
+              Load older entries
+              <span class="changelog-load-more-count">({{ listchangelog.length - changelogLimit }} remaining)</span>
+            </button>
+          </div>
+          }
+          } @else {
+          <div class="changelog-empty">
+            <div class="changelog-empty__icon">
+              <mat-icon>history_toggle_off</mat-icon>
+            </div>
+            <p class="changelog-empty__title">No entries yet</p>
+            <p class="changelog-empty__desc">Track changes and version releases by adding your first changelog entry.</p>
+            <button mat-flat-button class="changelog-empty__cta" (click)="addchangelog()">
+              <mat-icon>add</mat-icon> Add first entry
+            </button>
+          </div>
+          }
+
+    <!-- Hidden table + paginator — keep for Angular ViewChild wiring -->
+    <div style="display:none">
+      <table #table2 mat-table [dataSource]="dataSource" matSort matSortActive="date" matSortDirection="desc">
+        <ng-container matColumnDef="date">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header></th>
+          <td mat-cell *matCellDef="let element"></td>
+        </ng-container>
+        <ng-container matColumnDef="desc">
+          <th mat-header-cell *matHeaderCellDef></th>
+          <td mat-cell *matCellDef="let element"></td>
+        </ng-container>
+        <ng-container matColumnDef="settings">
+          <th mat-header-cell *matHeaderCellDef></th>
+          <td mat-cell *matCellDef="let element"></td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+      </table>
+      <mat-paginator #paginatorchangelog color="accent" [pageSizeOptions]="[5, 15, 30]"
+        showFirstLastButtons></mat-paginator>
+    </div>
+
+    </mat-card-content>
+    </mat-card>
+    <!-- Report Settings -->
+    @if (decryptedReportDataChanged) {
+    <mat-card appearance="outlined" class="report-section">
+      <mat-card-header>
+        <div mat-card-avatar>
+          <mat-icon>settings</mat-icon>
+        </div>
+        <mat-card-title class="settings-header-title">Settings</mat-card-title>
+        <div class="settings-header-actions">
+          <button mat-icon-button [matMenuTriggerFor]="Settingsmenu" title="More options">
+            <mat-icon>more_horiz</mat-icon>
+          </button>
+          <mat-menu #Settingsmenu="matMenu">
+            <a [routerLink]="[]" (click)="changesecuritykey(reportdesc.report_id)" title="Change report security key"
+              mat-menu-item>
+              <mat-icon>security</mat-icon> Change report security key
+            </a>
+            <a [routerLink]="[]" (click)="addCustomcontent(decryptedReportDataChanged)"
+              title="Add custom content to report" mat-menu-item>
+              <mat-icon>add_circle</mat-icon> Add custom content to report
+            </a>
+            <a [routerLink]="[]" (click)="addCustomcss(decryptedReportDataChanged)" title="Add custom css"
+              mat-menu-item>
+              <mat-icon>palette</mat-icon> Custom CSS (HTML v2)
+            </a>
+            <button mat-menu-item [matMenuTriggerFor]="reportporfiles2">
+              <mat-icon>bookmark</mat-icon> Report settings profile
+            </button>
+          </mat-menu>
+          <mat-menu #reportporfiles2="matMenu">
+            <button mat-menu-item (click)="savenewReportProfile()">
+              <mat-icon>save</mat-icon> Save current settings
+            </button>
+            @if (ReportProfilesList.length > 0) {
+            <button mat-menu-item [matMenuTriggerFor]="reportProfiles">
+              <mat-icon>layers</mat-icon> Select settings profile
+            </button>
+            }
+          </mat-menu>
+          <mat-menu #reportProfiles="matMenu">
+            @for (profile of ReportProfilesList; track profile) {
+            <button mat-menu-item (click)="setReportProfile(profile)">
+              @if (!profile.api) {
+              <mat-icon title="Local Host">computer</mat-icon>
+              }
+              @if (profile.api == 'remote') {
+              <mat-icon color="accent" title="Remote API: {{profile.apiname}} - [{{profile.apiurl}}]">public</mat-icon>
+              }
+              {{profile.profile_name}}
+            </button>
+            }
+          </mat-menu>
+        </div>
+      </mat-card-header>
+      <mat-card-content>
+        <mat-tab-group [selectedIndex]="0" dynamicHeight color="accent" animationDuration="150ms"
+          mat-stretch-tabs="false">
+
+          <!-- Tab: Logo -->
+          <mat-tab>
+            <ng-template mat-tab-label>
+              <mat-icon class="example-tab-icon">image</mat-icon>
+              Report logo
+            </ng-template>
+            <div class="settings-tab-body">
+              <div class="settings-logo-zone">
+                <div class="settings-logo-upload-row">
+                  <button mat-stroked-button class="settings-logo-btn" (click)="fileuploadInput.click()"
+                    title="Attach report logo">
+                    <mat-icon>upload</mat-icon>
+                    Upload logo
+                    <input type="file" #fileuploadInput id="file" accept="image/*" (change)="importlogo($event.target)"
+                      name="myfiles" style="display:none;">
+                  </button>
+                  <span class="settings-logo-hint">PNG, JPG or SVG &mdash; displayed on the report cover</span>
+                </div>
+                @if (advlogo_saved || advlogo) {
+                <div class="settings-logo-preview">
+                  @if (advlogo_saved) {
+                  <img src="{{advlogo_saved}}" class="settings-logo-img">
+                  }
+                  @if (uploadlogoprev) {
+                  <img [src]="uploadlogoprev" width="100px" class="settings-logo-img">
+                  }
+                  <div class="settings-logo-controls">
+                    <button mat-icon-button color="warn" (click)="clearlogo()" title="Remove report logo"
+                      class="settings-logo-remove-btn">
+                      <mat-icon>delete_forever</mat-icon>
+                    </button>
+                  </div>
+                </div>
+                }
+              </div>
+            </div>
+          </mat-tab>
+
+          <!-- Tab: Report settings -->
+          <mat-tab>
+            <ng-template mat-tab-label>
+              <mat-icon class="example-tab-icon">tune</mat-icon>
+              Report settings
+            </ng-template>
+            <div class="settings-tab-body">
+              <div class="settings-groups-grid">
+
+                <!-- HTML group -->
+                <div class="settings-group">
+                  <div class="settings-group-header">
+                    <span class="settings-group-title">HTML</span>
+                    <span class="settings-group-desc">Specific to HTML export</span>
+                  </div>
+                  <div class="settings-toggle-list">
+                    <label class="settings-toggle-row">
+                      <div class="settings-toggle-info">
+                        <span class="settings-toggle-label">Embed video</span>
+                        <span class="settings-toggle-hint">MP4, WebM and OGG</span>
+                      </div>
+                      <mat-checkbox [checked]="decryptedReportDataChanged.report_settings.report_video_embed"
+                        (change)="embedVideo($event)"></mat-checkbox>
+                    </label>
+                    <label class="settings-toggle-row">
+                      <div class="settings-toggle-info">
+                        <span class="settings-toggle-label">Parsing: Description</span>
+                        <span class="settings-toggle-hint">Add new line</span>
+                      </div>
+                      <mat-checkbox [checked]="decryptedReportDataChanged.report_settings.report_parsing_desc"
+                        (change)="parsingdescnewline($event)"></mat-checkbox>
+                    </label>
+                    <label class="settings-toggle-row">
+                      <div class="settings-toggle-info">
+                        <span class="settings-toggle-label">Parsing: PoC</span>
+                        <span class="settings-toggle-hint">Use Markdown</span>
+                      </div>
+                      <mat-checkbox [checked]="decryptedReportDataChanged.report_settings.report_parsing_poc_markdown"
+                        (change)="parsingpocmarkdown($event)"></mat-checkbox>
+                    </label>
+                  </div>
+                </div>
+
+                <!-- All formats group -->
+                <div class="settings-group">
+                  <div class="settings-group-header">
+                    <span class="settings-group-title">All formats</span>
+                    <span class="settings-group-desc">Applied to HTML, DOCX, Markdown &amp; more</span>
+                  </div>
+                  <div class="settings-toggle-list">
+                    <label class="settings-toggle-row">
+                      <div class="settings-toggle-info">
+                        <span class="settings-toggle-label">Remove Changelog</span>
+                      </div>
+                      <mat-checkbox [checked]="decryptedReportDataChanged.report_settings.report_changelog_page"
+                        (change)="removechangelogpage($event)"></mat-checkbox>
+                    </label>
+                    <label class="settings-toggle-row">
+                      <div class="settings-toggle-info">
+                        <span class="settings-toggle-label">Remove Issue status</span>
+                      </div>
+                      <mat-checkbox [checked]="decryptedReportDataChanged.report_settings.report_remove_issuestatus"
+                        (change)="removeIssuestatus($event)"></mat-checkbox>
+                    </label>
+                    <label class="settings-toggle-row">
+                      <div class="settings-toggle-info">
+                        <span class="settings-toggle-label">Remove Issue CVSS</span>
+                      </div>
+                      <mat-checkbox [checked]="decryptedReportDataChanged.report_settings.report_remove_issuecvss"
+                        (change)="removeIssuecvss($event)"></mat-checkbox>
+                    </label>
+                    <label class="settings-toggle-row">
+                      <div class="settings-toggle-info">
+                        <span class="settings-toggle-label">Remove Issue CVE</span>
+                      </div>
+                      <mat-checkbox [checked]="decryptedReportDataChanged.report_settings.report_remove_issuecve"
+                        (change)="removeIssuecve($event)"></mat-checkbox>
+                    </label>
+                    <label class="settings-toggle-row">
+                      <div class="settings-toggle-info">
+                        <span class="settings-toggle-label">Remove Researcher</span>
+                      </div>
+                      <mat-checkbox [checked]="decryptedReportDataChanged.report_settings.report_remove_researchers"
+                        (change)="removeResearchers($event)"></mat-checkbox>
+                    </label>
+                    <label class="settings-toggle-row">
+                      <div class="settings-toggle-info">
+                        <span class="settings-toggle-label">Remove TAGs</span>
+                      </div>
+                      <mat-checkbox [checked]="decryptedReportDataChanged.report_settings.report_remove_issuetags"
+                        (change)="removetagsfromreport($event)"></mat-checkbox>
+                    </label>
+                    <label class="settings-toggle-row">
+                      <div class="settings-toggle-info">
+                        <span class="settings-toggle-label">Hide attachment filenames</span>
+                      </div>
+                      <mat-checkbox [checked]="decryptedReportDataChanged.report_settings.report_remove_attach_name"
+                        (change)="removeattachname($event)"></mat-checkbox>
+                    </label>
+                    <label class="settings-toggle-row">
+                      <div class="settings-toggle-info">
+                        <span class="settings-toggle-label">Remove "Generated by vulnrepo.com"</span>
+                      </div>
+                      <mat-checkbox [checked]="decryptedReportDataChanged.report_settings.report_remove_lastpage"
+                        (change)="removeGeninfo($event)"></mat-checkbox>
+                    </label>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </mat-tab>
+
+        </mat-tab-group>
+      </mat-card-content>
+    </mat-card>
+    }
+    <!-- Download -->
+    @if (decryptedReportDataChanged) {
+    <mat-card appearance="outlined" class="report-section">
+      <mat-card-header>
+        <div mat-card-avatar>
+          <mat-icon>cloud_download</mat-icon>
+        </div>
+        <mat-card-title>Download</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="dl-grid">
+
+          <!-- ── Encrypted column ── -->
+          <div class="dl-col">
+            <div class="dl-col-badge dl-col-badge--enc">
+              <mat-icon class="dl-col-badge-icon">enhanced_encryption</mat-icon>
+              <span>Encrypted</span>
+            </div>
+            <p class="dl-col-desc">Report stays encrypted — safe to share, readable only with your key.</p>
+            <div class="dl-fmt-grid">
+              <button class="dl-fmt-tile" (click)="encrypt_reportv2(report_info, true, false)"
+                title="Full report encrypted portable version for offline reader">
+                <mat-icon class="dl-fmt-icon">html</mat-icon>
+                <span class="dl-fmt-label">HTML</span>
+              </button>
+              <button class="dl-fmt-tile" (click)="shareReport(report_info.report_id)"
+                title="(VULNR) VULNRΞPO encrypted report format">
+                <mat-icon class="dl-fmt-icon">code</mat-icon>
+                <span class="dl-fmt-label">VULNR</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="dl-divider"></div>
+
+          <!-- ── Decrypted column ── -->
+          <div class="dl-col">
+            <div class="dl-col-badge dl-col-badge--dec">
+              <mat-icon class="dl-col-badge-icon">no_encryption</mat-icon>
+              <span>Decrypted</span>
+            </div>
+            <p class="dl-col-desc">Plaintext export — use for sharing with tools or archiving offline.</p>
+            <div class="dl-fmt-grid">
+              <button class="dl-fmt-tile" (click)="DownloadHTMLv2(report_info, false, false, '')"
+                title="Full report decrypted portable version for offline reader">
+                <mat-icon class="dl-fmt-icon">html</mat-icon>
+                <span class="dl-fmt-label">HTML</span>
+              </button>
+              <button class="dl-fmt-tile" (click)="downloadASCII(decryptedReportDataChanged, report_info)"
+                title="Decrypted ASCII report format">
+                <mat-icon class="dl-fmt-icon">article</mat-icon>
+                <span class="dl-fmt-label">TEXT</span>
+              </button>
+              <button class="dl-fmt-tile" (click)="DownloadJSON(report_info)" title="Decrypted JSON report format">
+                <mat-icon class="dl-fmt-icon">data_object</mat-icon>
+                <span class="dl-fmt-label">JSON</span>
+              </button>
+              <button class="dl-fmt-tile" (click)="DownloadMarkdown(report_info)"
+                title="Decrypted Markdown report format">
+                <mat-icon class="dl-fmt-icon">subtitles</mat-icon>
+                <span class="dl-fmt-label">Markdown</span>
+              </button>
+              <button class="dl-fmt-tile" (click)="DownloadDOCX(report_info)" title="Decrypted DOCX report format">
+                <mat-icon class="dl-fmt-icon">description</mat-icon>
+                <span class="dl-fmt-label">DOCX</span>
+              </button>
+              <a class="dl-fmt-tile" target="_blank" href="/faq?q=How-to-create-PDF-report"
+                title="Get PDF report format">
+                <mat-icon class="dl-fmt-icon">picture_as_pdf</mat-icon>
+                <span class="dl-fmt-label">PDF</span>
+              </a>
+              @if (aiconnected) {
+              <button class="dl-fmt-tile dl-fmt-tile--ai" (click)="goAIsummary()"
+                title="Send decrypted report to AI assistant">
+                <mat-icon class="dl-fmt-icon">photo_filter</mat-icon>
+                <span class="dl-fmt-label">AI</span>
+              </button>
+              }
+            </div>
+          </div>
+
+        </div>
+      </mat-card-content>
+    </mat-card>
+    }
+  </div>
+  }
+
+</div><!-- /report-sections -->
+</div><!-- /report-page -->

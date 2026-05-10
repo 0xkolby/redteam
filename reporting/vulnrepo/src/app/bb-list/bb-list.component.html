@@ -1,0 +1,80 @@
+<div class="bb-container">
+
+  <div class="page-header">
+    <div class="page-title">
+      <mat-icon class="title-icon">bug_report</mat-icon>
+      <div>
+        <h1>Bug Bounty List</h1>
+        <span class="page-subtitle">Public bug bounty programs · <a class="bb-link" target="_blank" href="https://github.com/projectdiscovery/public-bugbounty-programs">projectdiscovery</a></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="search-panel">
+
+    <div class="search-sticky">
+      <div class="search-controls">
+        <div class="search-input-wrapper">
+          <mat-form-field appearance="outline" class="search-field" color="accent">
+            <mat-label>Search programs or domains</mat-label>
+            <mat-icon matPrefix>search</mat-icon>
+            <input matInput (keyup)="applyFilter($event)" placeholder="Ex. google, cloudamqp.com..." #input>
+          </mat-form-field>
+        </div>
+      </div>
+
+      <div class="results-bar">
+        <span class="results-count">
+          <span class="count-badge">{{this.dataSource.data.length}}</span> programs
+        </span>
+        <mat-paginator class="compact-paginator" color="accent" [pageSizeOptions]="[10, 25, 50, 100]" aria-label="Select page"></mat-paginator>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table mat-table [dataSource]="dataSource" class="bb-table">
+
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef class="bb-th">Program</th>
+          <td mat-cell *matCellDef="let element" class="bb-td bb-td-name">
+            <a class="bb-program-link active-link" target="_blank" href="{{element.url}}">
+              <span class="bb-program-avatar">{{element.name?.charAt(0)?.toUpperCase()}}</span>
+              <span class="bb-program-name">{{element.name}}</span>
+              <mat-icon class="bb-external-icon">open_in_new</mat-icon>
+            </a>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="bounty">
+          <th mat-header-cell *matHeaderCellDef class="bb-th">Rewards</th>
+          <td mat-cell *matCellDef="let element" class="bb-td bb-td-bounty">
+            <span class="reward-badge reward-money" *ngIf="element.bounty">
+              <mat-icon>attach_money</mat-icon> Bounty
+            </span>
+            <span class="reward-badge reward-swag" *ngIf="element.swag">
+              <mat-icon>redeem</mat-icon> Swag
+            </span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="domains">
+          <th mat-header-cell *matHeaderCellDef class="bb-th">Domains</th>
+          <td mat-cell *matCellDef="let element" class="bb-td bb-td-domains">
+            <span class="domain-chip" *ngFor="let d of element.domains">{{d}}</span>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="bb-row"></tr>
+
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell no-data" colspan="3">No programs matching "{{input.value}}"</td>
+        </tr>
+
+      </table>
+    </div>
+
+  </div>
+
+  <br><br>
+</div>

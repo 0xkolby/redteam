@@ -1,0 +1,90 @@
+<div class="history-shell">
+
+  <!-- Header -->
+  <div class="history-header">
+    <div class="history-header-left">
+      <div class="history-avatar">
+        <mat-icon class="history-avatar-icon">history</mat-icon>
+      </div>
+      <div class="history-header-text">
+        <span class="history-title">Report History</span>
+        <span class="history-subtitle">Restore a previous version from local history</span>
+      </div>
+    </div>
+    <div class="history-header-right">
+      <button mat-icon-button mat-dialog-close class="tool-btn close-btn" title="Close">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <mat-dialog-content class="history-body">
+
+    @if (!anyreports) {
+      <div class="empty-state">
+        <mat-icon class="empty-icon">history_toggle_off</mat-icon>
+        <p class="empty-title">No saved versions</p>
+        <p class="empty-sub">History snapshots will appear here once you save the report.</p>
+      </div>
+    }
+
+    @if (anyreports) {
+      <table mat-table [dataSource]="dataSource" matSort matSortActive="report_lastupdate" matSortDirection="desc" class="history-table">
+
+        <ng-container matColumnDef="report_name">
+          <th mat-header-cell *matHeaderCellDef class="col-header">Name</th>
+          <td mat-cell *matCellDef="let element" class="col-name">{{element.report_name}}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="report_lastupdate">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Sort by last update" class="col-header">
+            Last update
+          </th>
+          <td mat-cell *matCellDef="let element" class="col-date">{{element.report_lastupdate | date:'medium'}}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="settings">
+          <th mat-header-cell *matHeaderCellDef class="col-header col-actions">
+            <mat-icon class="col-actions-icon" title="Actions">more_horiz</mat-icon>
+          </th>
+          <td mat-cell *matCellDef="let element" class="col-actions">
+            <button mat-icon-button class="row-menu-btn" [matMenuTriggerFor]="menu" title="Actions">
+              <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #menu="matMenu" class="history-menu">
+              <button mat-menu-item (click)="replacereport(element)">
+                <mat-icon>autorenew</mat-icon>
+                <span>Replace with current version</span>
+              </button>
+              <button mat-menu-item (click)="downloadhistoryreport(element)">
+                <mat-icon>file_download</mat-icon>
+                <span>Download report</span>
+              </button>
+              <mat-divider></mat-divider>
+              <button mat-menu-item class="menu-item-danger" (click)="removereporthistory(element)">
+                <mat-icon>delete_forever</mat-icon>
+                <span>Remove version</span>
+              </button>
+            </mat-menu>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="history-row"></tr>
+      </table>
+
+      <mat-paginator
+        class="history-paginator"
+        #paginator
+        [pageSizeOptions]="[5, 10, 20]"
+        showFirstLastButtons
+        aria-label="Select page">
+      </mat-paginator>
+
+      <div cdkFocusInitial></div>
+    }
+
+  </mat-dialog-content>
+
+</div>

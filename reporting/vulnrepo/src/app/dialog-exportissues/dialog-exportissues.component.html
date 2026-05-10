@@ -1,0 +1,175 @@
+<div class="export-shell">
+
+  <!-- Header -->
+  <div class="export-header">
+    <div class="export-header-left">
+      <div class="export-avatar-logo">
+        <mat-icon class="logo-icon">file_download</mat-icon>
+      </div>
+      <div class="export-header-text">
+        <span class="export-title">Export Issues</span>
+        <span class="export-subtitle">{{isReturn.length}} issue{{isReturn.length !== 1 ? 's' : ''}} selected</span>
+      </div>
+    </div>
+    <div class="export-header-right">
+      <button mat-icon-button class="tool-btn close-btn" mat-dialog-close title="Close">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <mat-dialog-content class="export-body">
+
+    <!-- Format selector -->
+    <div class="section-label">Export format</div>
+    <mat-form-field color="accent" class="full-width" appearance="outline">
+      <mat-label>Select export</mat-label>
+      <mat-select [(value)]="selected_export">
+        @for (Exportsource of sour; track Exportsource) {
+          <mat-option [value]="Exportsource.value">
+            <img width="20" height="20" [src]="Exportsource.viewImg" style="vertical-align:middle;margin-right:8px;">
+            {{Exportsource.viewValue}}
+          </mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <!-- ── VulnRepo JSON (encrypted) ── -->
+    @if (selected_export == 'vulnrepojson') {
+      <div class="panel">
+        <div class="panel-notice">
+          <mat-icon class="notice-icon">lock</mat-icon>
+          <span>Exported file will be encrypted by default.</span>
+        </div>
+        <mat-form-field class="full-width" color="accent" appearance="outline">
+          <mat-label>Security key</mat-label>
+          <input matInput cdkFocusInitial placeholder="Set report security key" #pass
+            [type]="hide ? 'password' : 'text'">
+          <mat-icon matSuffix (click)="hide = !hide" style="cursor:pointer">
+            {{hide ? 'visibility_off' : 'visibility'}}
+          </mat-icon>
+        </mat-form-field>
+        <mat-form-field class="full-width" color="accent" appearance="outline">
+          <mat-label>Confirm security key</mat-label>
+          <input matInput placeholder="Re-enter report security key" #pass2
+            [type]="hide ? 'password' : 'text'">
+          <mat-icon matSuffix (click)="hide = !hide" style="cursor:pointer">
+            {{hide ? 'visibility_off' : 'visibility'}}
+          </mat-icon>
+        </mat-form-field>
+        <div class="action-row">
+          @if (pass.value != '' && pass2.value != '' && pass.value == pass2.value) {
+            <button class="primary-btn" (click)="vulnrepojsonexport(pass.value,pass2.value)">
+              <mat-icon>file_download</mat-icon>Export encrypted
+            </button>
+          }
+          <button class="ghost-btn" (click)="cancel()">Cancel</button>
+        </div>
+      </div>
+    }
+
+    <!-- ── Decrypted JSON ── -->
+    @if (selected_export == 'decrypted_json') {
+      <div class="panel">
+        <div class="panel-notice">
+          <mat-icon class="notice-icon">warning</mat-icon>
+          <span>This file will not be encrypted.</span>
+        </div>
+        <div class="action-row">
+          <button class="primary-btn" (click)="downloaddecryptedJSON()">
+            <mat-icon>file_download</mat-icon>Download JSON
+          </button>
+          <button class="ghost-btn" (click)="cancel()">Cancel</button>
+        </div>
+      </div>
+    }
+
+    <!-- ── Jira ── -->
+    @if (selected_export == 'jira') {
+      <div class="panel">
+        <mat-form-field class="full-width" color="accent" appearance="outline">
+          <mat-label>Jira URL</mat-label>
+          <input cdkFocusInitial matInput placeholder="https://yoursite.atlassian.net" #jira_c_url>
+        </mat-form-field>
+
+        <div class="two-col">
+          <mat-form-field color="accent" appearance="outline" class="flex1">
+            <mat-label>Project key</mat-label>
+            <input matInput placeholder="e.g. SEC" #jira_c_key>
+          </mat-form-field>
+          <mat-form-field color="accent" appearance="outline" class="flex1">
+            <mat-label>Ticket label</mat-label>
+            <input matInput placeholder="Optional label" #jira_c_label>
+          </mat-form-field>
+        </div>
+
+        <div class="two-col">
+          <mat-form-field color="accent" appearance="outline" class="flex1">
+            <mat-label>User e-mail / login</mat-label>
+            <input matInput placeholder="you@company.com" #jira_c_email>
+            <mat-hint>For Jira Cloud use e-mail.</mat-hint>
+          </mat-form-field>
+          <div class="split-col flex1">
+            <mat-checkbox [checked]="splitfilereport" (change)="splitfile($event)" class="split-check">
+              Split file<br><span class="split-hint">(smaller parts)</span>
+            </mat-checkbox>
+            @if (splitfilereport) {
+              <mat-form-field appearance="outline" color="accent" class="split-count">
+                <mat-label>Per file</mat-label>
+                <input matInput #splitcount value="49" maxlength="4">
+              </mat-form-field>
+            }
+          </div>
+        </div>
+
+        <mat-form-field class="full-width" color="accent" appearance="outline">
+          <mat-label>WorkFlow fields</mat-label>
+          <textarea matInput value="{{fields_prop}}" #jira_workflow rows="4"></textarea>
+          <mat-hint>Variables: $key, $title, $desc, $poc, $ref, $severity, $label</mat-hint>
+        </mat-form-field>
+
+        <div class="action-row" style="margin-top:20px">
+          <button class="primary-btn"
+            (click)="jiraCloudExport(jira_c_url.value, jira_c_key.value, jira_c_email.value, jira_c_label.value, jira_workflow.value, splitcount.value)">
+            <mat-icon>terminal</mat-icon>Generate cURL
+          </button>
+          <button class="ghost-btn" (click)="cancel()">Cancel</button>
+        </div>
+
+        @if (curlhide) {
+          <div class="curl-block">
+            <div class="curl-label">
+              <mat-icon class="curl-icon">terminal</mat-icon>cURL command
+              <span class="curl-hint">— download <code>data.json</code> and run in the same folder</span>
+            </div>
+            <mat-form-field class="full-width" color="accent" appearance="outline">
+              <textarea matInput value="{{curlcmd}}" rows="3"></textarea>
+            </mat-form-field>
+          </div>
+        }
+
+        @if (multipartcurl) {
+          <div class="curl-block">
+            <div class="curl-label">
+              <mat-icon class="curl-icon">terminal</mat-icon>Multi-part cURL
+              <span class="curl-hint">— download <code>data[0-9].json</code> files and run</span>
+            </div>
+            <mat-form-field class="full-width" color="accent" appearance="outline">
+              <textarea matInput value="{{multicurlcmd}}" rows="3"></textarea>
+            </mat-form-field>
+          </div>
+        }
+
+        @if (curlhide || multipartcurl) {
+          <div class="panel-notice" style="margin-top:8px">
+            <mat-icon class="notice-icon">info</mat-icon>
+            <span>cURL will prompt for your user password or access token.</span>
+          </div>
+        }
+      </div>
+    }
+
+  </mat-dialog-content>
+
+</div>

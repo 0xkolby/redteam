@@ -1,0 +1,119 @@
+<div class="tl-page">
+
+  <div class="tl-header">
+    <div class="tl-title-group">
+      <mat-icon class="tl-title-icon">bug_report</mat-icon>
+      <h1 class="tl-title">Templates List</h1>
+      <span class="tl-count-badge">{{ this.countvulns.length }}</span>
+    </div>
+
+    <div class="tl-actions">
+      @if (sourceSelect == 'VULNREPO') {
+        <button mat-stroked-button class="tl-add-btn" (click)="create_issue()">
+          <mat-icon>add</mat-icon>
+          Add template
+        </button>
+      }
+      <mat-form-field class="tl-source-select" appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Source</mat-label>
+        <mat-select disableRipple [(value)]="sourceSelect" (selectionChange)="changeselect()">
+          <mat-option value="VULNREPO">VULNRΞPO</mat-option>
+          <mat-option value="CWE">CWE Research Concepts</mat-option>
+          <mat-option value="MENTERPRISE">MITRE ATT&CK Enterprise</mat-option>
+          <mat-option value="MMOBILE">MITRE ATT&CK Mobile</mat-option>
+          <mat-option value="OWASPTOP2021">OWASP Top 10 2021</mat-option>
+          <mat-option value="OWASPTOP2017">OWASP Top 10 2017</mat-option>
+          <mat-option value="OWASPTOP10CICD">OWASP Top 10 CI/CD</mat-option>
+          <mat-option value="OWASPTOP10k8s">OWASP Kubernetes Top 10</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+  </div>
+
+  <div class="tl-header-divider"></div>
+
+  @if (sourceSelect == 'VULNREPO') {
+    <p class="tl-hint">
+      Templates are used when creating a report. Edit <code>/assets/vulns.json</code> and open a Pull Request to the <code>dev</code> branch to contribute.
+    </p>
+  }
+
+  <div class="tl-table-wrapper">
+    <mat-paginator [pageSizeOptions]="[100, 500, 1000]" showFirstLastButtons class="tl-paginator"></mat-paginator>
+
+    <table mat-table [dataSource]="dataSource" multiTemplateDataRows matSort matSortActive="cvss" matSortDirection="desc" class="tl-table">
+
+      <ng-container matColumnDef="title">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Title</th>
+        <td mat-cell *matCellDef="let element">
+          <div class="tl-cell-title">
+            @if (element.api == 'remote') {
+              <mat-icon class="tl-remote-icon" [title]="'Remote API: ' + element.apiname + ' [' + element.apiurl + ']'">public</mat-icon>
+            }
+            <span>{{ element.title }}</span>
+          </div>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="severity">
+        <th mat-header-cell *matHeaderCellDef>Severity</th>
+        <td mat-cell *matCellDef="let element">
+          <span class="tl-severity-badge" [ngClass]="'severity-' + (element.severity | lowercase)">
+            {{ element.severity }}
+          </span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="cvss">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>CVSS</th>
+        <td mat-cell *matCellDef="let element" class="tl-cell-mono">{{ element.cvss }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="cve">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>CVE</th>
+        <td mat-cell *matCellDef="let element" class="tl-cell-mono">{{ element.cve }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="expandedDetail">
+        <td mat-cell *matCellDef="let element" [attr.colspan]="displayedColumns.length">
+          <div class="tl-detail" [@detailExpand]="element.expanded ? 'expanded' : 'collapsed'">
+            <div class="tl-detail-inner">
+              @if (element.desc) {
+                <div class="tl-detail-block">
+                  <span class="tl-detail-label">Description</span>
+                  <p class="tl-detail-text">{{ element.desc }}</p>
+                </div>
+              }
+              @if (element.cve) {
+                <div class="tl-detail-block">
+                  <span class="tl-detail-label">CVE</span>
+                  <p class="tl-detail-text tl-detail-text--mono">{{ element.cve }}</p>
+                </div>
+              }
+              @if (element.ref) {
+                <div class="tl-detail-block">
+                  <span class="tl-detail-label">References</span>
+                  <p class="tl-detail-text tl-detail-text--mono tl-detail-text--refs">{{ element.ref }}</p>
+                </div>
+              }
+            </div>
+          </div>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let element; columns: displayedColumns;"
+          class="tl-row"
+          [class.tl-row--expanded]="element.expanded"
+          (click)="element.expanded = !element.expanded">
+      </tr>
+      <tr mat-row *matRowDef="let row; columns: ['expandedDetail']" class="tl-detail-row"></tr>
+    </table>
+
+  </div>
+
+  @if (getvulnlistStatus) {
+    <p class="tl-status">{{ getvulnlistStatus }}</p>
+  }
+
+</div>
